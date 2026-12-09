@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>西寶號太空船修復任務</title>
+<style>
+:root{--bg:#0b1030;--panel:#18214d;--line:#34427f;--ink:#f4f6ff;--dim:#aab4e8;--gold:#ffd54a;--ok:#4be08a;--ch:#35c6ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:radial-gradient(circle at 30% 20%,#1c2766,var(--bg) 70%);color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:8px 18px;background:#33418a;color:var(--ink);font-weight:700}
+button:hover{filter:brightness(1.2)}
+button.big{font-size:24px;padding:14px 34px;background:var(--gold);color:#241a00}
+button:disabled{opacity:.4;cursor:default}
+header{display:flex;align-items:center;gap:10px;padding:6px 14px;background:var(--ch);color:#06122b;min-height:70px}
+header h1{font-size:19px;white-space:nowrap}
+#who{font-weight:700}
+#dots{flex:1;display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:center;align-items:center}
+#dots .g{display:flex;gap:2px}
+#dots i{width:21px;height:24px;border-radius:5px;background:#0003;color:#06122b99;font:700 12px/24px Consolas,monospace;text-align:center}
+#dots i.done{background:#06122b;color:#fff}
+#dots i.skip{background:#fff;border:2px solid #c33;color:#c33;line-height:20px}
+#dots i.now{outline:3px solid #fff;background:#ffe100;color:#000}
+#badge{background:#06122b;color:#fff;border-radius:14px;padding:2px 18px;font-size:34px;font-weight:900;white-space:nowrap}
+#badge.stuck{background:#ffe100;color:#000;animation:blink 1s infinite}
+@keyframes blink{50%{transform:scale(1.08)}}
+header button{background:#fff9;color:#06122b;padding:6px 10px}
+main{flex:1;overflow:auto;padding:10px 16px;display:flex;flex-direction:column;align-items:center}
+.mission{width:100%;max-width:980px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 14px;display:flex;gap:12px;align-items:center}
+.mission .ic{font-size:34px}.mission p{flex:1;font-size:18px;line-height:1.45}.mission b{color:var(--gold)}
+.timer{font:700 20px Consolas,monospace;white-space:nowrap;color:var(--dim)}
+.prog{font-weight:900;color:var(--ok);white-space:nowrap;font-size:20px}
+#msg{min-height:30px;font-size:19px;color:var(--gold);text-align:center;padding:3px}
+#stage{width:100%;max-width:980px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.arena{position:relative;width:100%;height:min(420px,calc(100vh - 215px));min-height:300px;border:3px dashed var(--line);border-radius:18px;overflow:hidden;background:#0006}
+.tgt{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;line-height:1}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center}
+.card{background:var(--panel);border:3px solid var(--line);border-radius:16px;padding:12px 18px;text-align:center}
+.item{width:110px;height:110px;font-size:54px;background:var(--panel);border:4px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative}
+.item small{font-size:14px;color:var(--dim)}
+.item.sel{border-color:var(--ch);background:#274a8a}
+.item.good{border-color:var(--ok);background:#14503a}
+.menu{position:fixed;background:#f4f6ff;color:#111;border-radius:8px;box-shadow:0 8px 30px #000a;padding:5px;z-index:20}
+.menu div{padding:8px 26px;font-size:20px;border-radius:6px;cursor:pointer}.menu div:hover{background:#cfe0ff}
+.drag{touch-action:none;cursor:grab}
+.kb{display:flex;flex-direction:column;gap:5px;align-items:center}
+.kr{display:flex;gap:5px}
+.k{width:46px;height:40px;border-radius:7px;background:#2a366f;border-bottom:4px solid #121a42;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;position:relative}
+.k.w{width:84px;font-size:13px}.k.sp{width:300px}
+.k.bump::after{content:"";position:absolute;bottom:4px;width:16px;height:3px;background:#fff;border-radius:2px}
+.k.hl{background:var(--gold);color:#000;animation:blink 1s infinite}
+.k.down{background:var(--ok);color:#000;transform:translateY(3px)}
+.k small{position:absolute;top:1px;right:3px;font-size:11px;color:#ffb3d1}
+.huge{font-size:64px;font-weight:900;letter-spacing:6px;text-align:center}
+.mid{font-size:30px;font-weight:700;text-align:center}
+.huge span.on{color:var(--ok)}.huge span.cur{border-bottom:6px solid var(--gold)}
+.ed{display:flex;justify-content:center;align-items:stretch;background:#fff;color:#111;border-radius:12px;padding:14px 20px;font-size:40px;min-height:80px;min-width:420px;flex-wrap:wrap}
+.ed .c{min-width:20px;padding:0 2px;cursor:text;line-height:52px;white-space:pre}.ed .c.bad{background:#ffb3b3;border-radius:6px}
+.caret{width:4px;background:#0066ff;height:52px;animation:fade 1s infinite;margin:0 -2px}
+@keyframes fade{50%{opacity:0}}
+.grid{display:grid;gap:4px}
+.cell{width:48px;height:48px;background:#23306a;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:30px}
+.cell.wall{background:#6b4b3a}
+.bar{width:360px;height:30px;border:3px solid #fff;border-radius:16px;overflow:hidden}.bar div{height:100%;width:0;background:var(--ok)}
+.shaft{width:min(520px,100%);height:min(400px,calc(100vh - 240px));min-height:280px;overflow-y:scroll;border:4px solid var(--line);border-radius:16px;background:#0007}
+.floor{height:150px;border-bottom:2px dashed var(--line);display:flex;align-items:center;justify-content:space-around;font-size:22px;color:var(--dim)}
+.overlay{position:fixed;inset:0;background:#050818e8;display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.box{background:var(--panel);border:3px solid var(--gold);border-radius:22px;padding:20px 28px;max-width:760px;width:100%;max-height:100%;overflow:auto;text-align:center;line-height:1.6}
+.box .row{margin:10px 0}
+.stars{font-size:50px;color:var(--gold);letter-spacing:8px}
+.code{font:900 36px Consolas,monospace;letter-spacing:5px;background:#000;color:var(--ok);border-radius:10px;padding:6px 14px;display:inline-block}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;width:100%;max-width:980px;margin-bottom:8px}
+.map button{height:84px;font-size:14px;padding:4px;border-bottom:6px solid var(--c)}
+.map button b{font-size:26px;display:block}
+h2.ch{width:100%;max-width:980px;font-size:18px;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid var(--line);padding:2px 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚀 西寶號修復任務</h1>
+  <span id="who"></span>
+  <div id="dots"></div>
+  <div id="badge">準備</div>
+  <button id="bMap">🗺️ 地圖</button>
+  <button id="bHint">💡 提示</button>
+  <button id="bSkip" hidden>⏭️ 先跳過</button>
+  <button id="bSnd">🔊</button>
+  <button id="bFull">⛶</button>
+</header>
+<main id="main"></main>
+
+<script>
+"use strict";
+/* ========== 基本工具 ========== */
+const $=s=>document.querySelector(s);
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e}
+function add(p,tag,cls,html){const e=el(tag,cls,html);p.appendChild(e);return e}
+function btn(p,text,fn,cls){const b=add(p,'button',cls,text);b.onclick=e=>{b.blur();fn(e)};return b}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let soundOn=true,AC=null;
+function tone(freqs,type='triangle'){
+  if(!soundOn)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    AC.resume();
+    freqs.forEach((f,i)=>{
+      const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.09;
+      o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
+      o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.2);
+    });
+  }catch(e){}
+}
+
+/* ========== 存檔 ========== */
+const KEY='xibao_ship_v1';
+let S={who:'',res:{},tried:{},unlockAll:false};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.res)S=Object.assign(S,d)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ========== 章節 ========== */
+const CH=[
+  {name:'第一艙：滑鼠駕駛艙',color:'#35c6ff'},
+  {name:'第二艙：鍵盤引擎室',color:'#5fe38b'},
+  {name:'第三艙：文字通訊室',color:'#ffb347'},
+  {name:'第四艙：艦長指揮室',color:'#ff7eb6'}
+];
+
+/* ========== 目前關卡狀態 ========== */
+let cur=-1,L=null,keyFn=null,upFn=null,cleanups=[],miss=0,hinted=false,startAt=0,lastGood=0,finished=true;
+
+function say(t){const m=$('#msg');if(m)m.textContent=t}
+function good(t){lastGood=Date.now();$('#badge').classList.remove('stuck');tone([660,880]);say(t||'👍 做得好！')}
+function bad(t){miss++;if(cur>=0&&!finished){S.tried[cur]=(S.tried[cur]||0)+1;save()}tone([220],'sine');say('🤖 '+t);if(miss>=6)$('#bSkip').hidden=false}
+function prog(i,n){const p=$('.prog');if(p)p.textContent=i+' / '+n}
+function later(fn,ms){const t=setTimeout(fn,ms);cleanups.push(()=>clearTimeout(t))}
+function on(target,type,fn,opt){target.addEventListener(type,fn,opt);cleanups.push(()=>target.removeEventListener(type,fn,opt))}
+function leave(){cleanups.forEach(f=>f());cleanups=[];keyFn=upFn=null;document.querySelectorAll('.menu,.overlay').forEach(e=>e.remove())}
+/* 依序跑多個小題 */
+function rounds(list,run){let i=0;const next=()=>{if(i>=list.length)return win();prog(i,list.length);let used=false;run(list[i],i,()=>{if(used)return;used=true;i++;prog(i,list.length);keyFn=upFn=null;later(next,450)})};next()}
+
+const clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const elapsed=()=>Math.max(1,Math.round((Date.now()-startAt)/1000));
+
+/* ========== 螢幕鍵盤 ========== */
+const ROWS=[
+ ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Backspace'],
+ ['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP'],
+ ['KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon','Enter'],
+ ['ShiftLeft','KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','Comma','Period','Slash','ShiftRight'],
+ ['Space']
+];
+const NAMES={Minus:'-',Semicolon:';',Comma:',',Period:'.',Slash:'/',Backspace:'⌫ 退格',Enter:'Enter ↵',ShiftLeft:'⇧ Shift',ShiftRight:'⇧ Shift',Space:'空白鍵'};
+const label=c=>NAMES[c]||c.replace(/^(Key|Digit|Numpad)/,'');
+const ZY={Digit1:'ㄅ',KeyQ:'ㄆ',KeyA:'ㄇ',KeyZ:'ㄈ',Digit2:'ㄉ',KeyW:'ㄊ',KeyS:'ㄋ',KeyX:'ㄌ',KeyE:'ㄍ',KeyD:'ㄎ',KeyC:'ㄏ',KeyR:'ㄐ',KeyF:'ㄑ',KeyV:'ㄒ',Digit5:'ㄓ',KeyT:'ㄔ',KeyG:'ㄕ',KeyB:'ㄖ',KeyY:'ㄗ',KeyH:'ㄘ',KeyN:'ㄙ',KeyU:'ㄧ',KeyJ:'ㄨ',KeyM:'ㄩ',Digit8:'ㄚ',KeyI:'ㄛ',KeyK:'ㄜ',Comma:'ㄝ',Digit9:'ㄞ',KeyO:'ㄟ',KeyL:'ㄠ',Period:'ㄡ',Digit0:'ㄢ',KeyP:'ㄣ',Semicolon:'ㄤ',Slash:'ㄥ',Minus:'ㄦ',Digit6:'ˊ',Digit3:'ˇ',Digit4:'ˋ',Digit7:'˙',Space:'␣'};
+function keyboard(p,zhuyin){
+  const kb=add(p,'div','kb');
+  ROWS.forEach(r=>{const kr=add(kb,'div','kr');r.forEach(c=>{
+    const k=add(kr,'div','k',label(c));k.dataset.code=c;
+    if(c==='Space')k.classList.add('sp');else if(/Shift|Enter|Backspace/.test(c))k.classList.add('w');
+    if(c==='KeyF'||c==='KeyJ')k.classList.add('bump');
+    if(zhuyin&&ZY[c]&&c!=='Space')add(k,'small','',ZY[c]);
+  })});
+  return {hl(c){kb.querySelectorAll('.hl').forEach(k=>k.classList.remove('hl'));[].concat(c||[]).forEach(x=>{const k=kb.querySelector('[data-code="'+x+'"]');if(k)k.classList.add('hl')})}};
+}
+/* 由實體鍵位組出字元，完全不受輸入法影響 */
+function charOf(e){
+  const c=e.code;let m;
+  if(m=c.match(/^Key([A-Z])$/)){const up=e.shiftKey!==!!(e.getModifierState&&e.getModifierState('CapsLock'));return up?m[1]:m[1].toLowerCase()}
+  if(m=c.match(/^(?:Digit|Numpad)(\d)$/)){if(e.shiftKey&&c[0]==='D')return ')!@#$%^&*('[+m[1]];return m[1]}
+  if(c==='Space')return ' ';
+  if(c==='Slash')return e.shiftKey?'?':'/';
+  if(c==='Period')return '.';
+  if(c==='Comma')return ',';
+  return '';
+}
+const isMod=c=>/^(Shift|Control|Alt|Meta|CapsLock)/.test(c);
+
+/* 打字題：word 內每個字元依序輸入 */
+function typeWord(box,word,next,kb,ignoreCase){
+  box.innerHTML='';let i=0;
+  const spans=[...word].map(ch=>add(box,'span','',ch===' '?'␣':ch));
+  const mark=()=>{spans.forEach((s,j)=>s.className=j<i?'on':j===i?'cur':'');
+    if(kb&&i<word.length){const ch=word[i];kb.hl(ch===' '?'Space':/\d/.test(ch)?'Digit'+ch:'Key'+ch.toUpperCase())}};
+  mark();
+  keyFn=e=>{
+    if(isMod(e.code))return;
+    let ch=charOf(e);if(!ch)return;
+    const want=word[i];
+    if(ignoreCase?ch.toUpperCase()===want.toUpperCase():ch===want){i++;good();mark();if(i===word.length){keyFn=null;next()}}
+    else if(!ignoreCase&&ch.toLowerCase()===want.toLowerCase())bad(want===want.toUpperCase()?'要大寫喔！按住 Shift 不放，再按字母。':'這次要小寫！放開 Shift，看看 Caps Lock 燈是不是亮著。');
+    else bad('你按到「'+(ch===' '?'空白':ch)+'」，我們要找「'+(want===' '?'空白鍵':want)+'」。');
+  };
+}
+
+/* ========== 文字編輯器（退格 / Delete / 游標） ========== */
+function editor(p,text,pos,done){
+  /* text 裡用 [ ] 包住的是要清掉的雜訊 */
+  let arr=[],junk=false;
+  for(const ch of text){if(ch==='[')junk=true;else if(ch===']')junk=false;else arr.push({ch,junk})}
+  let c=pos<0?arr.length:pos;
+  const box=add(p,'div','ed');
+  function draw(){
+    box.innerHTML='';
+    for(let i=0;i<=arr.length;i++){
+      if(i===c)add(box,'span','caret');
+      if(i<arr.length){const s=add(box,'span','c'+(arr[i].junk?' bad':''),arr[i].ch);
+        s.onpointerdown=ev=>{const r=s.getBoundingClientRect();c=ev.clientX>r.left+r.width/2?i+1:i;draw()}}
+    }
+  }
+  function remove(i,keyName){
+    if(i<0||i>=arr.length)return bad(keyName+' 這個方向沒有字了。想想它吃哪一邊？');
+    if(!arr[i].junk)return bad('哎呀，那是好的字！我幫你擋下來了。先把游標移到紅色雜訊旁邊。');
+    arr.splice(i,1);if(i<c)c--;good('清掉一個雜訊！');draw();
+    if(!arr.some(a=>a.junk)){keyFn=null;done()}
+  }
+  keyFn=e=>{
+    const k=e.code;
+    if(k==='ArrowLeft')c=Math.max(0,c-1);
+    else if(k==='ArrowRight')c=Math.min(arr.length,c+1);
+    else if(k==='Home')c=0;
+    else if(k==='End')c=arr.length;
+    else if(k==='Backspace')return remove(c-1,'退格鍵');
+    else if(k==='Delete')return remove(c,'Delete 鍵');
+    else return;
+    draw();
+  };
+  draw();
+}
+
+/* ========== 拖曳 ========== */
+function draggable(node,onDrop){
+  node.classList.add('drag');
+  node.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;e.preventDefault();
+    node.setPointerCapture(e.pointerId);
+    const sx=e.clientX,sy=e.clientY;node.style.zIndex=10;
+    const move=ev=>node.style.transform=`translate(${ev.clientX-sx}px,${ev.clientY-sy}px)`;
+    const up=ev=>{
+      node.removeEventListener('pointermove',move);node.removeEventListener('pointerup',up);node.removeEventListener('pointercancel',up);
+      node.style.pointerEvents='none';const under=document.elementFromPoint(ev.clientX,ev.clientY);node.style.pointerEvents='';
+      node.style.transform='';node.style.zIndex='';
+      onDrop(under&&under.closest('[data-slot]'),Math.hypot(ev.clientX-sx,ev.clientY-sy));
+    };
+    node.addEventListener('pointermove',move);node.addEventListener('pointerup',up);node.addEventListener('pointercancel',up);
+  });
+}
+
+/* 場地中放一個目標 */
+function place(arena,html,size){
+  const t=add(arena,'div','tgt',html);
+  t.style.width=t.style.height=size+'px';t.style.fontSize=size*.8+'px';
+  t.style.left=Math.random()*(arena.clientWidth-size-20)+10+'px';
+  t.style.top=Math.random()*(arena.clientHeight-size-20)+10+'px';
+  return t;
+}
+
+/* ========== 22 個關卡 ========== */
+const LEVELS=[
+/* ---------- 第一艙：滑鼠 ---------- */
+{ch:0,icon:'✨',name:'收集星塵',allow:99,
+ goal:'移動滑鼠，讓<b>箭頭尖端</b>碰到星星。<b>不用按任何按鍵！</b>',
+ hint:'滑鼠要貼著桌面滑。桌面不夠時，把滑鼠「拿起來」放回中間，再繼續滑。',
+ q:'把滑鼠拿起來搬回中間，螢幕上的箭頭會怎樣？',opts:['跟著跳回中間','幾乎停在原地'],ans:1,
+ why:'滑鼠看的是「移動了多少」，不是「放在哪裡」。手機是指哪點哪，滑鼠是推著游標走。',
+ run(s){const a=add(s,'div','arena');rounds([90,80,70,64,56,50,44,40],(size,i,next)=>{const t=place(a,'⭐',size);t.onpointerenter=()=>{t.remove();good('✨ 收到星塵！');next()}})}},
+
+{ch:0,icon:'🦋',name:'蝴蝶攝影師',allow:3,
+ goal:'把箭頭尖端對準蝴蝶，按一下滑鼠<b>左鍵</b>拍照。蝴蝶會越來越小喔！',
+ hint:'食指放在左邊的按鍵。先停穩，再按。按的時候滑鼠不要晃。',
+ q:'箭頭那麼大一支，電腦用哪裡判斷你點到什麼？',opts:['整支箭頭','箭頭最尖的那一點','箭頭的尾巴'],ans:1,
+ why:'只有尖端那一個點算數，叫做「熱點」。所以很小的按鈕也點得準，手指反而做不到。',
+ run(s){const a=add(s,'div','arena');on(a,'pointerdown',e=>{if(e.target===a)bad(e.button===0?'差一點！讓箭頭尖端碰到蝴蝶。':'這次要按左邊那顆按鍵。')});
+   rounds([130,110,90,75,62,50,40,34,28,24],(size,i,next)=>{const t=place(a,'🦋',size);t.onpointerdown=e=>{if(e.button!==0)return bad('用左鍵（食指）拍照！');t.remove();good('📸 拍到了！');next()}})}},
+
+{ch:0,icon:'🧰',name:'右鍵工具箱',allow:2,
+ goal:'故障的零件要用<b>右鍵</b>叫出工具選單，再用<b>左鍵</b>選對的工具。',
+ hint:'中指按右邊那顆。選單出現後，換食指按左鍵選工具。',
+ q:'右鍵選單像什麼？',opts:['問「這個東西可以做什麼？」','另一個一樣的左鍵'],ans:0,
+ why:'左鍵是「就做這件事」，右鍵是「讓我看看有哪些選擇」。一顆按鍵就能藏很多功能。',
+ run(s){const r=add(s,'div','row');let menu=null;const close=()=>{if(menu){menu.remove();menu=null}};cleanups.push(close);
+   on(document,'pointerdown',e=>{if(menu&&!menu.contains(e.target))close()});
+   rounds([['🔥','火災','🧯 滅火'],['💧','漏水','🩹 貼補'],['💡','沒電','🔋 充電'],['🔩','鬆脫','🔧 鎖緊']],([ic,n,tool],i,next)=>{
+     r.innerHTML='';const it=add(r,'div','item',ic+'<small>'+n+'</small>');
+     it.onclick=()=>bad('左鍵打不開工具箱。試試滑鼠右邊那顆！');
+     it.oncontextmenu=e=>{e.preventDefault();close();menu=add(document.body,'div','menu');
+       menu.style.left=Math.min(e.clientX,innerWidth-190)+'px';menu.style.top=Math.min(e.clientY,innerHeight-210)+'px';
+       shuffle(['🧯 滅火','🩹 貼補','🔋 充電','🔧 鎖緊']).forEach(o=>{const d=add(menu,'div','',o);d.onclick=()=>{close();if(o===tool){it.innerHTML='✅';good('修好了！');next()}else bad('這個工具不適合「'+n+'」，再按右鍵看看。')}})};
+   })}},
+
+{ch:0,icon:'📦',name:'雙擊開寶箱',allow:6,
+ goal:'點<b>一下</b>是「選取」，<b>快速連點兩下</b>才是「打開」。打開有 🔑 記號的箱子。',
+ hint:'兩下要快：「答、答！」中間滑鼠不能移動。',
+ q:'為什麼電腦要分「點一下」和「點兩下」？',opts:['讓滑鼠快點壞掉','可以先選起來而不打開'],ans:1,
+ why:'有時你只想選一個檔案來搬走或刪掉，並不想打開它。兩種點法代表兩種意思。',
+ run(s){const r=add(s,'div','row');rounds([2,3,4,5],(n,i,next)=>{r.innerHTML='';const key=Math.random()*n|0;
+   for(let j=0;j<n;j++){const it=add(r,'div','item','📦<small>'+(j===key?'🔑':'　')+'</small>');
+     it.onclick=e=>{r.querySelectorAll('.item').forEach(x=>x.classList.remove('sel'));it.classList.add('sel');if(e.detail===1)say('已「選取」。要打開，請快速點兩下。')};
+     it.ondblclick=()=>{if(j!==key)return bad('這箱是空的，找有 🔑 的那一箱。');it.innerHTML='💎';it.onclick=it.ondblclick=null;good('打開了！');next()}}})}},
+
+{ch:0,icon:'🧩',name:'拖曳裝零件',allow:2,
+ goal:'<b>按住左鍵不放</b>，把零件拖到<b>形狀和顏色</b>都相同的插槽，再放開。',
+ hint:'三個動作：按住 → 移動 → 放開。移動中手指不能鬆開。',
+ q:'「拖曳」和現實生活的哪個動作最像？',opts:['拿起東西、搬過去、放下','按電燈開關'],ans:0,
+ why:'設計者模仿搬東西的動作：按住是「抓」，放開是「放」。好設計讓人不用背也猜得到。',
+ run(s){const parts=['🔺','🟦','🟡','⭐','💚','🌙'];const top=add(s,'div','row'),low=add(s,'div','row');let n=0;prog(0,6);
+   shuffle(parts).forEach(p=>{const slot=add(top,'div','item','<span style="opacity:.65">'+p+'</span><small>插槽</small>');slot.dataset.slot=p});
+   shuffle(parts).forEach(p=>{const d=add(low,'div','item',p);draggable(d,(slot,dist)=>{
+     if(slot&&slot.dataset.slot===p){slot.innerHTML=p;slot.classList.add('good');delete slot.dataset.slot;d.style.visibility='hidden';good('喀！裝上了');prog(++n,6);if(n===6)win()}
+     else if(dist<10)bad('只點一下不夠，要按住不放，拖過去。');else bad('形狀和顏色要一樣喔，也別太早放開。')})})}},
+
+{ch:0,icon:'🏞️',name:'峽谷探險',allow:3,
+ goal:'峽谷好深，一個畫面裝不下！用滑鼠中間的<b>滾輪</b>上下尋找，照順序點它。',
+ hint:'食指或中指放在滾輪上，往自己的方向撥是往下看。',
+ q:'畫面往下捲時，那些「看不到」的東西在哪裡？',opts:['消失了','還在，只是在視窗外面'],ans:1,
+ why:'螢幕像一扇窗戶，內容比窗戶大。滾輪是在移動你看到的範圍。',
+ run(s){const tip=add(s,'div','mid');const sh=add(s,'div','shaft');const items={3:'🦋',8:'🐒',13:'🌸',18:'🐟'};
+   const els={};for(let f=1;f<=20;f++){const fl=add(sh,'div','floor','<span>峽谷第 '+f+' 層</span>');const t=add(fl,'div','item',items[f]||'🌿');els[f]=t;t.onclick=()=>click(f)}
+   const order=[8,3,18,13];let i=0;const show=()=>{tip.textContent='請找：'+items[order[i]];prog(i,4)};
+   function click(f){if(f!==order[i])return bad('不是這個，看看上面要找什麼。');els[f].classList.add('good');good('找到了！');i++;if(i===4){prog(4,4);win()}else show()}
+   show()}},
+
+/* ---------- 第二艙：鍵盤 ---------- */
+{ch:1,icon:'🔤',name:'尋找字母鍵',allow:4,
+ goal:'看大字母，在<b>真的鍵盤</b>上按下它。螢幕鍵盤的黃色格子是地圖。',
+ hint:'先看螢幕上黃色格子在第幾排、靠左還是靠右，再到鍵盤上找。',
+ q:'鍵盤的字母為什麼不照 ABC 排？常見的說法是？',opts:['和早期打字機的機械設計、使用習慣有關','隨便亂貼的'],ans:0,
+ why:'這種排法叫 QWERTY，從打字機時代留下來。常聽到的說法是避免機械卡住，但學者仍有不同看法。大家學會後就很難改了。',
+ run(s){const big=add(s,'div','huge'),kb=keyboard(s);rounds(shuffle([...'ASDFGHJKLQWERTYUIOPZXCVBNM']).slice(0,10),(c,i,next)=>typeWord(big,c,next,kb,true))}},
+
+{ch:1,icon:'👆',name:'摸黑找基地',allow:5,
+ goal:'摸摸看！有兩顆鍵上面有<b>小凸起</b>。兩手食指放上去，然後照著打。',
+ hint:'左手食指放 F、右手食指放 J，其他手指自然排在旁邊。',
+ q:'F 和 J 上面的小凸起是做什麼的？',opts:['裝飾','不看鍵盤也能找到手的位置','防止手滑掉'],ans:1,
+ why:'這是定位點。摸到它就知道手在哪裡，眼睛可以一直看螢幕。電梯按鈕的點字也是用觸覺幫忙。',
+ run(s){const big=add(s,'div','huge'),kb=keyboard(s);rounds(['FJ','FJFJ','DKDK','SLSL','ASDF','JKL','FDSA JKL'],(w,i,next)=>typeWord(big,w,next,kb,true))}},
+
+{ch:1,icon:'🚀',name:'火箭發射台',allow:3,
+ goal:'<b>按住空白鍵</b>把能量充滿，放開後按 <b>Enter</b> 發射！',
+ hint:'空白鍵是最長的那條，用大拇指按。Enter 在右邊。',
+ q:'空白鍵為什麼做得最長？',opts:['它最常用，兩手拇指都要按得到','因為多出一塊塑膠'],ans:0,
+ why:'打英文時每個字中間都要空白。常用的鍵做大、放在拇指下面，這就是「人因工程」。',
+ run(s){const r=add(s,'div','huge','🚀'),bar=add(add(s,'div','bar'),'div'),kb=keyboard(s);
+   rounds([1,2,3],(x,i,next)=>{let p=0,holding=false;r.textContent='🚀';bar.style.width='0';kb.hl('Space');
+     const t=setInterval(()=>{if(holding&&p<100){p+=4;bar.style.width=p+'%';if(p>=100){good('能量全滿！放開，按 Enter');kb.hl('Enter')}}},50);cleanups.push(()=>clearInterval(t));
+     keyFn=e=>{if(e.code==='Space')holding=true;else if(/Enter/.test(e.code)){if(p<100)return bad('能量還沒滿，空白鍵要按住不放。');clearInterval(t);r.textContent='🔥🚀✨';good('發射！');next()}else if(!isMod(e.code))bad('找最長的那一條：空白鍵。')};
+     upFn=e=>{if(e.code==='Space'){holding=false;if(p<100&&p>0)say('先別放開，繼續按住！')}}})}},
+
+{ch:1,icon:'🐒',name:'獼猴找果子',allow:4,
+ goal:'用<b>方向鍵 ↑ ↓ ← →</b> 帶台灣獼猴 🐒 走到果子 🍑 那裡。',
+ hint:'方向鍵在鍵盤右下方，排成倒過來的 T 字。',
+ q:'方向鍵為什麼排成「倒 T」？',opts:['位置就像它代表的方向，三根手指剛好放得下','這樣比較省錢'],ans:0,
+ why:'左邊的鍵就往左、上面的鍵就往上。按鍵位置和結果一致，不用背，這叫「對應」。',
+ run(s){const g=add(s,'div','grid');
+   const maps=[['R....G'],['R..#..','.#...#','...#.G'],['R.#....','.##.##.','....#..','###...#','G...#..']];
+   rounds(maps,(m,i,next)=>{const w=m[0].length;let x,y;m.forEach((row,j)=>{const k=row.indexOf('R');if(k>=0){x=k;y=j}});
+     const draw=()=>{g.innerHTML='';g.style.gridTemplateColumns=`repeat(${w},48px)`;m.forEach((row,j)=>[...row].forEach((c,k)=>add(g,'div','cell'+(c==='#'?' wall':''),k===x&&j===y?'🐒':c==='G'?'🍑':'')))};
+     draw();keyFn=e=>{const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.code];
+       if(!d){if(!isMod(e.code))bad('用右下角的四個箭頭鍵。');return}
+       const nx=x+d[0],ny=y+d[1];if(!m[ny]||!m[ny][nx]||m[ny][nx]==='#')return bad('咚！撞牆了，換個方向。');
+       x=nx;y=ny;lastGood=Date.now();tone([500]);draw();if(m[y][x]==='G'){good('吃到果子了！');next()}}})}},
+
+{ch:1,icon:'🔢',name:'數字密碼鎖',allow:3,
+ goal:'打出密碼打開艙門。字母上面那排、或右邊的數字區都可以。',
+ hint:'右邊數字區沒反應時，按一下 Num Lock。筆電可能沒有右邊數字區。',
+ q:'很多鍵盤右邊為什麼還有一組數字鍵？',opts:['怕上面那排壞掉','排得像計算機，大量輸入數字比較快'],ans:1,
+ why:'算帳的人要打很多數字，集中成九宮格，一隻手就能打。早餐店收銀機的數字鍵也是這樣集中。',
+ run(s){const big=add(s,'div','huge'),kb=keyboard(s);rounds(['5','27','104','1209','86420'],(w,i,next)=>typeWord(big,w,next,kb,true))}},
+
+/* ---------- 第三艙：文字 ---------- */
+{ch:2,icon:'📻',name:'山谷呼叫',allow:5,
+ goal:'打出英文單字，把山裡看到的告訴朋友。這次<b>沒有黃色地圖</b>，試著記位置！',
+ hint:'手指先回到 F、J 基地。找不到時看螢幕鍵盤上字母的位置。',
+ q:'打完一個鍵後，手指最好怎麼做？',opts:['停在原地','回到 F、J 基地'],ans:1,
+ why:'每次從同一個地方出發，大腦才記得住每顆鍵的距離和方向，久了就不用看鍵盤。',
+ run(s){const tip=add(s,'div','mid'),big=add(s,'div','huge');keyboard(s);
+   rounds([['SUN','太陽'],['MOON','月亮'],['STAR','星星'],['MONKEY','猴子'],['RIVER','河流'],['HUALIEN','花蓮']],([w,z],i,next)=>{tip.textContent=z;typeWord(big,w,next,null,true)})}},
+
+{ch:2,icon:'ㄅ',name:'注音星語',allow:6,
+ goal:'外星人在學注音！照順序按出注音符號（<b>␣ 代表一聲，按空白鍵</b>）。',
+ hint:'看螢幕鍵盤右上角的粉紅色小字。從左邊直的看：ㄅㄆㄇㄈ。',
+ q:'鍵盤上的 ㄅㄆㄇㄈ 是怎麼排的？',opts:['從上到下一直排，再換右邊一排','完全沒有規則'],ans:0,
+ why:'常用的「標準注音」排法照課本順序，由上到下、由左到右排。學過順序就能猜出位置。',
+ run(s){const tip=add(s,'div','mid'),big=add(s,'div','huge'),kb=keyboard(s,true);
+   const codeOf=ch=>Object.keys(ZY).find(k=>ZY[k]===ch);
+   rounds([['ㄅㄆㄇㄈ','第一直排'],['ㄉㄊㄋㄌ','第二直排'],['ㄒㄧ␣ㄅㄠˇ','西寶'],['ㄊㄞˋㄌㄨˇㄍㄜˊ','太魯閣'],['ㄌㄧˋㄨˋㄒㄧ␣','立霧溪']],([w,z],i,next)=>{
+     tip.textContent=z;let j=0;const draw=()=>{big.innerHTML=[...w].map((c,k)=>`<span class="${k<j?'on':k===j?'cur':''}">${c}</span>`).join('');kb.hl(i<2&&j<w.length?codeOf(w[j]):null)};draw();
+     keyFn=e=>{if(isMod(e.code))return;const z2=ZY[e.code];if(!z2)return;if(z2===w[j]){j++;good();draw();if(j===w.length){keyFn=null;next()}}else bad('那是「'+z2+'」，我們要找「'+w[j]+'」。')}})}},
+
+{ch:2,icon:'🧹',name:'退格與 Delete',allow:4,
+ goal:'清掉<b>紅色雜訊</b>。<b>⌫ 退格鍵</b>和 <b>Delete 鍵</b>吃的方向不一樣！先看藍色游標在哪。',
+ hint:'退格鍵吃游標「左邊」的字，Delete 吃「右邊」的字。方向鍵可以移動游標。',
+ q:'游標在中間：「甲｜乙」。按 Delete，哪個字不見？',opts:['甲','乙'],ans:1,
+ why:'退格 ⌫ 往回吃（左邊），Delete 往前吃（右邊）。退格鍵上的箭頭就指向它吃的方向。',
+ run(s){const tip=add(s,'div','mid'),h=add(s,'div');
+   rounds([['峽谷[XX]',-1,'試試退格鍵 ⌫'],['[XX]溪水',0,'游標在最前面，誰能往右吃？'],['山[啊啊]林',2,'游標在雜訊中間'],['太[##]魯閣峽谷',-1,'先用 ← 走過去'],['我愛[ZZ]西寶[??]國小',6,'兩邊都有雜訊']],([t,p,z],i,next)=>{tip.textContent=z;h.innerHTML='';editor(h,t,p,next)})}},
+
+{ch:2,icon:'🎯',name:'游標瞬間移動',allow:4,
+ goal:'雜訊離很遠！試試<b>用滑鼠點</b>文字中間，或按 <b>Home</b>（到開頭）、<b>End</b>（到結尾）。',
+ hint:'點在字的右半邊，游標會停在字後面。筆電沒有 Home 鍵也沒關係，用滑鼠點。',
+ q:'要把游標移很遠，哪個方法比較省力？',opts:['一直按方向鍵','直接點過去或按 Home / End'],ans:1,
+ why:'同一件事常有好幾種做法。高手會挑最省步驟的那一種。',
+ run(s){const h=add(s,'div');rounds(['[X]今天天氣很好我們去峽谷散步','樹上有三隻獼猴和一隻松鼠[X]在休息','太魯閣的山很高[XX]水很清星星很多','[@]西寶號即將起飛請大家坐好[@]'],(t,i,next)=>{h.innerHTML='';editor(h,t,[-1,0,-1,8][i],next)})}},
+
+{ch:2,icon:'🔠',name:'Shift 變身術',allow:5,
+ goal:'<b>按住 Shift</b> 再按字母會變大寫；Shift 加 <b>1</b> 是 <b>!</b>。這需要兩隻手合作！',
+ hint:'字母在右邊，就用左手小指按左邊的 Shift；字母在左邊就用右邊的 Shift。先按住 Shift 不放。',
+ q:'為什麼鍵盤左右各有一顆 Shift？',opts:['讓一手按 Shift、另一手按字母','其中一顆是備用品'],ans:0,
+ why:'兩手分工，手指不用扭在一起。Shift 要按住才有效；Caps Lock 是開關，按一下就一直大寫。',
+ run(s){const big=add(s,'div','huge');keyboard(s);rounds(['A','Ok','Hi!','UFO','Xi Bao','Go?','I am 10!'],(w,i,next)=>typeWord(big,w,next,null,false))}},
+
+/* ---------- 第四艙：指揮室 ---------- */
+{ch:3,icon:'📋',name:'艦長快捷鍵',allow:5,
+ goal:'<b>按住 Ctrl</b> 再按字母，一秒完成指令。照著任務做！',
+ hint:'左手小指按住左下角的 Ctrl 不放，再按字母。（Mac 電腦用 ⌘）',
+ q:'「剪下」和「複製」差在哪？',opts:['剪下後原本的不見，複製後原本的還在','完全一樣'],ans:0,
+ why:'C 是 Copy。X 像一把剪刀。V 就在旁邊拿來貼上。Z 是復原，四顆都在左手旁邊。',
+ run(s){const tip=add(s,'div','mid'),r=add(s,'div','row');
+   const tasks=[
+    ['畫面全是雜訊！按 Ctrl + A 全部選取','KeyA','📺 #@%&*!?','📺 <span style="background:#06f">#@%&*!?</span>'],
+    ['選起來了，按 退格鍵 ⌫ 清掉','Backspace','📺 <span style="background:#06f">#@%&*!?</span>','📺 （乾淨了）'],
+    ['能源晶片只有一個。按 Ctrl + C 複製它','KeyC','甲艙：💾<br>乙艙：＿','甲艙：💾<br>乙艙：＿<br>📋 記住了 💾'],
+    ['按 Ctrl + V 貼到乙艙','KeyV','甲艙：💾<br>乙艙：＿','甲艙：💾<br>乙艙：💾'],
+    ['糟糕，火箭被誤刪了！按 Ctrl + Z 復原','KeyZ','停機坪：（空的）','停機坪：🚀'],
+    ['把貓咪搬家：按 Ctrl + X 剪下','KeyX','舊房間：🐱<br>新房間：＿','舊房間：＿<br>新房間：＿<br>📋 拿著 🐱'],
+    ['按 Ctrl + V 貼到新房間','KeyV','舊房間：＿<br>新房間：＿','舊房間：＿<br>新房間：🐱']];
+   rounds(tasks,([t,code,before,after],i,next)=>{tip.textContent=t;r.innerHTML='';const c=add(r,'div','card mid',before);
+     keyFn=e=>{if(isMod(e.code))return;const needCtrl=code!=='Backspace',ctrl=e.ctrlKey||e.metaKey;
+       if(e.code===code&&(!needCtrl||ctrl)){keyFn=null;c.innerHTML=after;good('指令成功！');later(next,600)}
+       else if(e.code===code)bad('先按住 Ctrl 不放，再按 '+label(code)+'。');else bad('看清楚任務要按哪一顆。')}})}},
+
+{ch:3,icon:'🤹',name:'雙手挑選術',allow:5,
+ goal:'一手按鍵、一手滑鼠！<b>Ctrl + 點</b>可以跳著選；<b>Shift + 點</b>可以一次選一整串。選好按「確認」。',
+ hint:'跳著選：按住 Ctrl，一個一個點。整串：先點第一個，再按住 Shift 點最後一個。',
+ q:'要選 100 個排在一起的檔案，最快的方法是？',opts:['Ctrl 點 100 次','點第一個，Shift 點最後一個'],ans:1,
+ why:'Ctrl 是「再多加這一個」，Shift 是「從那裡到這裡全部」。',
+ run(s){const tip=add(s,'div','mid'),r=add(s,'div','row'),bar=add(s,'div','row');let sel,anchor,round,nextFn;
+   const ok=btn(bar,'✅ 確認',()=>{if(!nextFn)return;const right=round.every((v,i)=>(v===1)===sel.has(i));if(right){const f=nextFn;nextFn=null;good('挑得漂亮！');f()}else bad('還不對。要選的全部變藍色，其他的不能選。')},'big');
+   rounds([['選出所有 🔋（按住 Ctrl 點）',[1,0,0,1,0,1],'🔋','🪨'],['選第 2 個到第 7 個（用 Shift）',[0,1,1,1,1,1,1,0],'📄','📄'],['選出所有 🐟（Ctrl）',[0,1,0,1,1,0,0,1],'🐟','👢'],['全部選起來，但不要 💣（Shift 再 Ctrl）',[1,1,1,0,1,1,1],'🍎','💣']],([t,v,yes,no],i,next)=>{
+     tip.textContent=t;r.innerHTML='';sel=new Set();anchor=0;round=v;nextFn=next;
+     const els=v.map((x,j)=>{const it=add(r,'div','item',(x?yes:no)+'<small>'+(j+1)+'</small>');it.style.width=it.style.height='92px';
+       it.onclick=e=>{if(e.shiftKey){if(!(e.ctrlKey||e.metaKey))sel.clear();for(let k=Math.min(anchor,j);k<=Math.max(anchor,j);k++)sel.add(k)}
+         else if(e.ctrlKey||e.metaKey){sel.has(j)?sel.delete(j):sel.add(j);anchor=j}else{sel.clear();sel.add(j);anchor=j}
+         els.forEach((q,k)=>q.classList.toggle('sel',sel.has(k)));lastGood=Date.now()};
+       it.oncontextmenu=e=>{if(e.ctrlKey){e.preventDefault();it.onclick(e)}};return it})})}},
+
+{ch:3,icon:'🗺️',name:'鍵盤藏寶圖',allow:3,
+ goal:'解開空間謎題，按出正確的鍵。<b>這次沒有地圖</b>，看著你的鍵盤想一想！',
+ hint:'低頭觀察真正的鍵盤。「右邊」「上面」是指緊鄰的那一顆。',
+ q:'不看鍵盤能說出 J 左邊是誰，代表你的大腦裡有什麼？',opts:['一張鍵盤地圖','一台小電腦'],ans:0,
+ why:'這叫「空間記憶」。打字高手不是背字母，是手指記得每顆鍵在哪個方向。',
+ run(s){const tip=add(s,'div','mid');
+   rounds([['F 右邊緊鄰的那顆','KeyG'],['J 左邊緊鄰的那顆','KeyH'],['Q 到 P 那一排的第 3 個','KeyE'],['空白鍵上面那排，最左邊的字母','KeyZ'],['A 左邊那顆「開關型」大寫鍵','CapsLock'],['Q 左邊那顆長長的鍵','Tab'],['S 往右數 3 顆','KeyG'],['數字 0 左邊的數字','Digit9']],([t,code],i,next)=>{
+     tip.textContent='🔍 '+t;keyFn=e=>{if(e.code===code){keyFn=null;good('找到寶藏！答案是 '+label(code));later(next,500)}else if(!isMod(e.code)||code==='CapsLock')bad('你按的是 '+label(e.code)+'，再觀察一下。')};
+     })}},
+
+{ch:3,icon:'🤖',name:'指令機器人',allow:3,
+ goal:'先用方向鍵<b>排好全部指令</b>，再按 <b>Enter</b> 讓機器人一次走完。要先想清楚！',
+ hint:'用手指在螢幕上先走一遍。排錯按 ⌫ 退格刪掉最後一個。',
+ q:'機器人走錯了，通常是誰的問題？',opts:['機器人亂走','指令的順序或內容要修改'],ans:1,
+ why:'電腦會照你給的指令一步步做。找出錯的那一步再修好，叫做「除錯」(debug)。',
+ run(s){const g=add(s,'div','grid'),q=add(s,'div','mid');
+   rounds([['R...','###.','###G'],['R.#..','..#..','.##..','....G'],['R..#...','##...#.','#..#...','G.##.##']],(m,i,next)=>{
+     const w=m[0].length;let x=0,y=0,plan=[],running=false;
+     const A={ArrowUp:['⬆️',0,-1],ArrowDown:['⬇️',0,1],ArrowLeft:['⬅️',-1,0],ArrowRight:['➡️',1,0]};
+     const draw=()=>{g.innerHTML='';g.style.gridTemplateColumns=`repeat(${w},48px)`;m.forEach((row,j)=>[...row].forEach((c,k)=>add(g,'div','cell'+(c==='#'?' wall':''),k===x&&j===y?'🤖':c==='G'?'🏁':'')));q.textContent=plan.length?plan.map(a=>A[a][0]).join(' '):'（指令列是空的）'};
+     draw();
+     function run(){running=true;let k=0;const step=()=>{
+       if(m[y][x]==='G'){good('任務完成！');return next()}
+       if(k>=plan.length)return fail('指令用完了，還沒到終點。');
+       const [,dx,dy]=A[plan[k++]];if(!m[y+dy]||!m[y+dy][x+dx]||m[y+dy][x+dx]==='#')return fail('第 '+k+' 步撞牆了！用退格修改。');
+       x+=dx;y+=dy;draw();tone([440]);later(step,300)};step()}
+     function fail(t){bad(t);later(()=>{x=0;y=0;running=false;draw()},700)}
+     keyFn=e=>{if(running)return;if(A[e.code]){if(plan.length<24)plan.push(e.code);draw()}else if(e.code==='Backspace'){plan.pop();draw()}else if(/Enter/.test(e.code)&&plan.length)run()}})}},
+
+{ch:3,icon:'🛠️',name:'鍵盤設計師',allow:99,
+ goal:'換你當工程師！<b>點兩個鍵就能交換</b>。讓最常用的字母住在好按的位置，讓「手指費力值」降到目標。',
+ hint:'字母下面的數字是出現次數。次數大的搬到「基地排」（黃框）。',
+ q:'最常用的鍵應該放在哪裡？',opts:['手指不用移動的地方','最遠的角落，讓手多運動'],ans:0,
+ why:'真的有人設計過讓常用字母集中在基地排的鍵盤（例如 Dvorak）。但大家已經習慣 QWERTY，所以好設計也要考慮「改變的代價」。',
+ run(s){const words='SEE THE EAST SEA. THE STAR IS NEAR. SHE SEES THE RAIN.';
+   const freq={};for(const c of words)if(/[A-Z]/.test(c))freq[c]=(freq[c]||0)+1;
+   const letters=Object.keys(freq).sort((a,b)=>freq[a]-freq[b]); /* 起始排法：故意很爛 */
+   const half=Math.ceil(letters.length/2);
+   const cost=a=>a.reduce((t,c,i)=>t+freq[c]*(i<half?1:3),0);
+   const best=cost(letters.slice().reverse()),goal=Math.round(best*1.1);
+   add(s,'div','card','要打的訊息：<b>'+words+'</b>');
+   const score=add(s,'div','mid'),home=add(s,'div','row'),far=add(s,'div','row');let pick=-1,end=false;
+   function draw(){home.innerHTML='<b>基地排<br>費力 1</b>';far.innerHTML='<b>遠方排<br>費力 3</b>';
+     letters.forEach((c,i)=>{const it=add(i<half?home:far,'div','item'+(pick===i?' sel':''),c+'<small>'+freq[c]+' 次</small>');it.style.width='80px';it.style.height='88px';it.style.fontSize='34px';if(i<half)it.style.boxShadow='0 0 0 3px var(--gold)';
+       it.onclick=()=>{if(end)return;if(pick<0)pick=i;else{const before=cost(letters);[letters[pick],letters[i]]=[letters[i],letters[pick]];pick=-1;const now=cost(letters);
+         if(now<before)good('手指輕鬆多了！');else if(now>before)bad('手指變累了，換回來試試。');}
+         draw();if(cost(letters)<=goal){end=true;win()}}});
+     score.textContent='手指費力值：'+cost(letters)+'　→　目標：'+goal+' 以下'}
+   draw()}},
+
+{ch:3,icon:'🏆',name:'起飛大作戰',allow:6,
+ goal:'最後考驗！把學過的本領全部用上，讓西寶號重新起飛。',
+ hint:'看清楚每一步的指示。按「提示」不會扣任何東西。',
+ q:'今天哪一個是電腦比手機更厲害的地方？',opts:['很多按鍵和滑鼠按鈕，能下很精準的指令','螢幕可以放進口袋'],ans:0,
+ why:'手機方便帶著走；電腦的鍵盤和滑鼠讓你又快又準地「創作」東西。恭喜你成為艦長！',
+ run(s){const tip=add(s,'div','mid'),h=add(s,'div','row');
+   rounds([
+    ['① 雙擊艙門進入',(next)=>{const d=add(h,'div','item','🚪');d.ondblclick=()=>{good('艙門開了');next()}}],
+    ['② 輸入艦長密碼',(next)=>typeWord(add(h,'div','huge'),'XiBao',next,null,false)],
+    ['③ 清除航線上的雜訊',(next)=>editor(h,'起飛[XX]座標[??]確認',4,next)],
+    ['④ 把燃料裝進引擎',(next)=>{const f=add(h,'div','item','⛽'),t=add(h,'div','item','⚙️<small>引擎</small>');t.dataset.slot='e';draggable(f,slot=>{if(slot){f.style.visibility='hidden';t.classList.add('good');good('燃料滿了');next()}else bad('拖到引擎上面再放開。')})}],
+    ['⑤ 按 Ctrl + S 儲存航行紀錄（S = Save）',(next)=>{add(h,'div','huge','💾');keyFn=e=>{if(e.code==='KeyS'&&(e.ctrlKey||e.metaKey)){keyFn=null;good('已儲存');next()}else if(!isMod(e.code))bad('按住 Ctrl 不放，再按 S。')}}],
+    ['⑥ 大聲倒數，打出 321，再按 Enter！',(next)=>{const b=add(h,'div','huge');typeWord(b,'321',()=>{say('按 Enter 發射！');keyFn=e=>{if(/Enter/.test(e.code)){keyFn=null;b.textContent='🚀⛰️✨';good('起飛成功！');next()}}},null,true)}]
+   ],([t,fn],i,next)=>{tip.textContent=t;h.innerHTML='';fn(next)})}}
+];
+
+/* ========== 存檔密碼（換電腦或重開機後接著玩） ========== */
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; /* 32 個不易看錯的字 */
+function checksum(v){return ABC[v.reduce((t,x,i)=>(t+(x+1)*(i*2+3))%32,7)]}
+function makeCode(){
+  const bits=[];LEVELS.forEach((_,i)=>{const st=(S.res[i]&&S.res[i].stars)||0;bits.push(st>>1,st&1)});
+  while(bits.length%5)bits.push(0);
+  const v=[];for(let i=0;i<bits.length;i+=5)v.push(bits.slice(i,i+5).reduce((a,b)=>a*2+b,0));
+  return v.map(x=>ABC[x]).join('')+checksum(v);
+}
+function loadCode(code){
+  const len=Math.ceil(LEVELS.length*2/5);
+  if(code.length!==len+1)return false;
+  const v=[...code.slice(0,len)].map(c=>ABC.indexOf(c));
+  if(v.includes(-1)||checksum(v)!==code[len])return false;
+  const bits=v.map(x=>x.toString(2).padStart(5,'0')).join('');
+  LEVELS.forEach((_,i)=>{const st=parseInt(bits.substr(i*2,2),2);const old=(S.res[i]&&S.res[i].stars)||0;
+    if(st>old)S.res[i]=Object.assign({sec:0,miss:0,hint:false,plays:0},S.res[i],{stars:st,skip:false})});
+  save();return true;
+}
+
+/* ========== 畫面 ========== */
+const passed=i=>S.res[i]&&(S.res[i].stars>0||S.res[i].skip);
+const unlocked=i=>S.unlockAll||i===0||passed(i)||passed(i-1);
+const totalStars=()=>Object.values(S.res).reduce((t,r)=>t+(r.stars||0),0);
+const doneCount=()=>LEVELS.filter((_,i)=>S.res[i]&&S.res[i].stars>0).length;
+function rank(){const n=doneCount();return n>=LEVELS.length?(totalStars()>=60?'🌟 傳說艦長':'👨‍🚀 西寶艦長'):n>=16?'🛰️ 領航員':n>=11?'📡 通訊官':n>=6?'🔧 工程師':n>=1?'🎒 見習太空人':'🌱 新組員'}
+function nextLevel(){for(let i=0;i<LEVELS.length;i++)if(!passed(i))return i;const j=LEVELS.findIndex((_,i)=>!(S.res[i]&&S.res[i].stars));return j<0?0:j}
+
+function header(){
+  $('#who').textContent=S.who;
+  const d=$('#dots');d.innerHTML='';
+  const nx=cur>=0?cur:nextLevel();
+  CH.forEach((c,ci)=>{const g=add(d,'span','g');LEVELS.forEach((lv,i)=>{if(lv.ch!==ci)return;const r=S.res[i];
+    const k=add(g,'i',(r&&r.stars?'done':r&&r.skip?'skip':'')+(i===nx&&doneCount()<LEVELS.length?' now':''),i+1);k.title=lv.name})});
+  const c=cur>=0?CH[LEVELS[cur].ch].color:'#35c6ff';document.documentElement.style.setProperty('--ch',c);
+  $('#badge').textContent=cur>=0?'第 '+(cur+1)+' 關':doneCount()>=LEVELS.length?'🎓 全破':'到第 '+(nextLevel()+1)+' 關';
+  $('#badge').classList.remove('stuck');
+  $('#bHint').hidden=cur<0;$('#bSkip').hidden=true;
+}
+
+function showMap(){
+  leave();cur=-1;finished=true;header();
+  const m=$('#main');m.innerHTML='';
+  const top=add(m,'div','row');
+  btn(top,doneCount()?'▶️ 繼續任務':'▶️ 開始任務',()=>startLevel(nextLevel()),'big');
+  btn(top,'🔑 存檔密碼',showCode);
+  btn(top,'👩‍🏫 老師看板',showReport);
+  add(m,'div','mid',rank()+'　已修復 '+doneCount()+' / '+LEVELS.length).style.margin='6px';
+  CH.forEach((c,ci)=>{add(m,'h2','ch',c.name).style.color=c.color;const g=add(m,'div','map');
+    LEVELS.forEach((lv,i)=>{if(lv.ch!==ci)return;const r=S.res[i]||{};
+      const b=btn(g,`<b>${unlocked(i)?lv.icon:'🔒'}</b>${i+1}. ${lv.name}<br>${r.stars?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):r.skip?'待挑戰':'　'}${r.best?' ⏱️'+clock(r.best):''}`,()=>startLevel(i));
+      b.style.setProperty('--c',c.color);b.disabled=!unlocked(i)})});
+}
+
+function startLevel(i){
+  leave();cur=i;L=LEVELS[i];miss=0;hinted=false;finished=false;startAt=lastGood=Date.now();
+  S.tried[i]=S.tried[i]||0;save();
+  header();
+  const m=$('#main');m.innerHTML='';m.scrollTop=0;
+  const bar=add(m,'div','mission',`<span class="ic">${L.icon}</span><p><strong>${L.name}</strong>：${L.goal}</p><span class="timer">⏱️ 0:00</span><span class="prog"></span>`);
+  add(m,'div','').id='msg';
+  const s=add(m,'div');s.id='stage';
+  L.run(s);
+}
+
+function record(patch){
+  const old=S.res[cur]||{stars:0,sec:0,miss:0,hint:false,plays:0,skip:false};
+  const sec=elapsed();
+  const best=patch.stars?Math.min(old.best||Infinity,sec):old.best;
+  /* 第一次的表現留作起點能力紀錄，星星只會增加不會減少 */
+  const first=!old.plays;
+  S.res[cur]={best,stars:Math.max(old.stars,patch.stars),skip:patch.skip&&!old.stars,
+    sec:first?sec:old.sec,miss:first?miss:old.miss,hint:first?hinted:old.hint,plays:old.plays+1};
+  save();
+}
+
+function win(){
+  if(finished)return;finished=true;keyFn=upFn=null;
+  const stars=(miss<=L.allow&&!hinted)?3:(miss<=L.allow*2+2?2:1);
+  const used=elapsed(),prev=S.res[cur]&&S.res[cur].best;
+  const t=$('.timer');if(t)t.textContent='⏱️ '+clock(used);
+  record({stars,skip:false});header();tone([523,659,784,1047]);
+  later(()=>{
+    const o=add(document.body,'div','overlay'),b=add(o,'div','box');
+    add(b,'div','stars','★'.repeat(stars)+'☆'.repeat(3-stars));
+    add(b,'h2','',['','修好了！你沒有放棄！','太棒了！','完美修復！'][stars]);
+    add(b,'p','','⏱️ 這次 <b>'+clock(used)+'</b>'+(!prev?'':used<prev?'　🎉 打破自己的紀錄！（原本 '+clock(prev)+'）':'　我的最快紀錄 '+clock(prev)));
+    add(b,'p','mid','🤔 想一想：'+L.q).style.fontSize='22px';
+    const r=add(b,'div','row'),ans=add(b,'p');
+    L.opts.forEach((t,i)=>btn(r,t,()=>{if(i===L.ans){tone([880,1175]);ans.innerHTML='✅ <b>答對了！</b>'+L.why}else{tone([260],'sine');ans.textContent='🤔 嗯…再想想看，換一個答案。'}}));
+    const nav=add(b,'div','row');
+    btn(nav,'🔁 再玩一次',()=>startLevel(cur));
+    btn(nav,'🗺️ 地圖',showMap);
+    if(cur<LEVELS.length-1){const n=cur+1;btn(nav,'下一關 ➡️',()=>startLevel(n),'big')}
+    else btn(nav,'🎓 領取證書',showCert,'big');
+    add(b,'p','','存檔密碼：<span class="code">'+makeCode()+'</span>');
+  },500);
+}
+
+function modal(){const o=add(document.body,'div','overlay'),b=add(o,'div','box');o.close=()=>{o.remove();if(cur<0)showMap()};return [o,b]}
+
+function showCert(){
+  leave();const [o,b]=modal();cur=-1;header();
+  add(b,'div','stars','🎓');add(b,'h2','','西寶號太魯閣探險證書');
+  add(b,'p','mid',(S.who||'勇敢的組員')+'<br>榮獲稱號：'+rank()+'<br>⭐ '+totalStars()+' / '+LEVELS.length*3+'　修復 '+doneCount()+' / '+LEVELS.length+' 關');
+  add(b,'p','','考考同學：「F 和 J 為什麼有凸起？」有興趣也可以回頭挑戰三顆星！');
+  btn(b,'回到地圖',()=>o.close(),'big');
+}
+
+function showCode(){
+  const [o,b]=modal();let typed='';
+  add(b,'h2','','🔑 存檔密碼');
+  add(b,'p','','把這組密碼抄下來，換一台電腦也能接著玩（只保存星星）：');
+  add(b,'div','code',makeCode());
+  add(b,'p','','<br>要讀取舊進度：直接用鍵盤打出密碼，再按 Enter');
+  const f=add(b,'div','code','＿');const res=add(b,'p','','　');
+  btn(b,'關閉',()=>{keyFn=null;o.close()});
+  keyFn=e=>{
+    const m=e.code.match(/^(?:Key|Digit|Numpad)(\w)$/);
+    if(m&&typed.length<12)typed+=m[1];
+    else if(e.code==='Backspace')typed=typed.slice(0,-1);
+    else if(/Enter/.test(e.code)){res.textContent=loadCode(typed)?'✅ 讀取成功！按「關閉」看地圖。':'🤖 密碼不太對，檢查一下有沒有抄錯。';header()}
+    f.textContent=typed||'＿';
+  };
+}
+
+function report(){
+  return LEVELS.map((lv,i)=>{const r=S.res[i];
+    if(!r){const t=S.tried[i]!==undefined;return [i+1,lv.name,t?'沒過完':'未玩','','',t?S.tried[i]:'','','']}
+    const here=r.plays>0; /* plays=0 代表由密碼匯入，沒有秒數與失誤資料 */
+    return [i+1,lv.name,r.stars?'★'.repeat(r.stars):'跳過',here?r.sec:'',r.best||'',here?r.miss:'',r.hint?'有':'',here?r.plays:'匯入']});
+}
+const HEAD=['關','名稱','結果','首次秒數','最快秒數','失誤','用提示','次數'];
+function showReport(){
+  const [o,b]=modal();
+  add(b,'h2','','👩‍🏫 起點能力紀錄　'+(S.who||'（未填座號）'));
+  const t=add(b,'table');t.innerHTML='<tr>'+HEAD.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+report().map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
+  const r=add(b,'div','row');
+  btn(r,'💾 下載 CSV',()=>{
+    const csv='\ufeff'+[['學生',...HEAD],...report().map(x=>[S.who,...x])].map(x=>x.join(',')).join('\r\n');
+    const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='西寶紀錄_'+(S.who||'未填')+'.csv';a.click();
+  });
+  btn(r,'🔓 解鎖全部關卡',()=>{S.unlockAll=true;save();o.close()});
+  btn(r,'🧽 清除，換下一位',()=>{if(confirm('確定清除這台電腦上的紀錄嗎？')){S={who:'',res:{},tried:{},unlockAll:false};save();o.remove();showWelcome()}});
+  btn(r,'關閉',()=>o.close(),'big');
+}
+
+function showWelcome(){
+  leave();cur=-1;header();
+  const m=$('#main');m.innerHTML='';
+  add(m,'div','huge','🛸⛰️🌲');
+  add(m,'div','card','<p style="font-size:21px;line-height:1.8">西寶號太空船降落在太魯閣的山林裡，四個艙室需要修理！<br>只有會操作<b>滑鼠</b>和<b>鍵盤</b>的組員，才能讓大家重新起飛。<br>慢慢來，<b>沒有倒數、不會扣分</b>，做錯再試就好。</p>');
+  let g='',n='';
+  const pickRow=(title,list,set)=>{const r=add(m,'div','row');r.style.marginTop='10px';add(r,'b','',title);const bs=list.map(v=>btn(r,v,()=>{set(v);bs.forEach(x=>x.style.background=x.textContent===String(v)?'#1f9d5a':'')}))};
+  pickRow('我是幾年級：',['三','四','五','六'],v=>g=v+'年');
+  pickRow('我的座號：',[1,2,3,4,5,6,7,8,9,10,11,12],v=>n=v+'號');
+  const r=add(m,'div','row');r.style.marginTop='14px';
+  btn(r,'🚀 出發！',()=>{S.who=g+n;save();startLevel(0)},'big');
+  btn(r,'🔑 我有存檔密碼',()=>{S.who=g+n;showCode()});
+}
+
+/* ========== 全域事件 ========== */
+document.addEventListener('keydown',e=>{
+  if(/^F\d+$/.test(e.code))return;
+  if(cur>=0&&(e.ctrlKey||e.metaKey))e.preventDefault();
+  if(!keyFn)return;
+  e.preventDefault(); /* 阻止頁面捲動、Ctrl+S 等瀏覽器行為 */
+  document.querySelectorAll('.k[data-code="'+e.code+'"]').forEach(k=>k.classList.add('down'));
+  if(e.repeat&&!/^(Arrow|Backspace|Delete)/.test(e.code))return;
+  keyFn(e);
+});
+document.addEventListener('keyup',e=>{
+  document.querySelectorAll('.k[data-code="'+e.code+'"]').forEach(k=>k.classList.remove('down'));
+  if(upFn)upFn(e);
+  if(e.code==='Space')e.preventDefault();
+});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('dragstart',e=>e.preventDefault());
+
+$('#bMap').onclick=e=>{e.target.blur();showMap()};
+$('#bHint').onclick=e=>{e.target.blur();if(cur<0)return;hinted=true;say('💡 '+L.hint)};
+$('#bSkip').onclick=()=>{if(cur<0||finished)return;finished=true;record({stars:0,skip:true});const n=cur+1;n<LEVELS.length?startLevel(n):showMap()};
+$('#bSnd').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊':'🔇';e.target.blur()};
+$('#bFull').onclick=e=>{e.target.blur();if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen()};
+
+/* 碼錶：只往上數，不影響星星 */
+setInterval(()=>{const t=$('.timer');if(t&&cur>=0&&!finished)t.textContent='⏱️ '+clock(Math.floor((Date.now()-startAt)/1000))},250);
+
+/* 卡關偵測（不是倒數）：讓老師遠遠看到黃色閃爍；久了可先跳過 */
+setInterval(()=>{
+  if(cur<0||finished)return;
+  const idle=(Date.now()-lastGood)/1000;
+  if(idle>60){$('#badge').classList.add('stuck');$('#badge').textContent='🙋 第 '+(cur+1)+' 關'}
+  else{$('#badge').classList.remove('stuck');$('#badge').textContent='第 '+(cur+1)+' 關'}
+  if(idle>90)$('#bSkip').hidden=false;
+},1000);
+
+if(Object.keys(S.res).length)showMap();else showWelcome();
+</script>
+</body>
+</html>
