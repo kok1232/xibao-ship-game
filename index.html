@@ -129,7 +129,7 @@ const CH=[
 ];
 
 /* ========== 目前關卡狀態 ========== */
-let cur=-1,L=null,keyFn=null,upFn=null,cleanups=[],miss=0,hinted=false,startAt=0,lastGood=0,finished=true;
+let screen='welcome',cur=-1,L=null,keyFn=null,upFn=null,cleanups=[],miss=0,hinted=false,startAt=0,lastGood=0,finished=true;
 
 function say(t){const m=$('#msg');if(m)m.textContent=t}
 function good(t){lastGood=Date.now();$('#badge').classList.remove('stuck');tone([660,880]);say(t||'👍 做得好！')}
@@ -553,12 +553,13 @@ function header(){
 }
 
 function showMap(){
-  leave();cur=-1;finished=true;header();
+  leave();screen='map';cur=-1;finished=true;header();
   const m=$('#main');m.innerHTML='';
   const top=add(m,'div','row');
   btn(top,doneCount()?'▶️ 繼續任務':'▶️ 開始任務',()=>startLevel(nextLevel()),'big');
   btn(top,'🔑 存檔密碼',showCode);
   btn(top,'👩‍🏫 老師看板',showReport);
+  btn(top,'✏️ 改年級座號',showWelcome);
   add(m,'div','mid',rank()+'　已修復 '+doneCount()+' / '+LEVELS.length).style.margin='6px';
   CH.forEach((c,ci)=>{add(m,'h2','ch',c.name).style.color=c.color;const g=add(m,'div','map');
     LEVELS.forEach((lv,i)=>{if(lv.ch!==ci)return;const r=S.res[i]||{};
@@ -611,10 +612,10 @@ function win(){
   },500);
 }
 
-function modal(){const o=add(document.body,'div','overlay'),b=add(o,'div','box');o.close=()=>{o.remove();if(cur<0)showMap()};return [o,b]}
+function modal(){const o=add(document.body,'div','overlay'),b=add(o,'div','box');o.close=()=>{o.remove();if(cur<0)(screen==='welcome'?showWelcome:showMap)()};return [o,b]}
 
 function showCert(){
-  leave();const [o,b]=modal();cur=-1;header();
+  leave();screen='map';const [o,b]=modal();cur=-1;header();
   add(b,'div','stars','🎓');add(b,'h2','','西寶號太魯閣探險證書');
   add(b,'p','mid',(S.who||'勇敢的組員')+'<br>榮獲稱號：'+rank()+'<br>⭐ '+totalStars()+' / '+LEVELS.length*3+'　修復 '+doneCount()+' / '+LEVELS.length+' 關');
   add(b,'p','','考考同學：「F 和 J 為什麼有凸起？」有興趣也可以回頭挑戰三顆星！');
@@ -660,17 +661,23 @@ function showReport(){
 }
 
 function showWelcome(){
-  leave();cur=-1;header();
+  leave();screen='welcome';cur=-1;header();
   const m=$('#main');m.innerHTML='';
   add(m,'div','huge','🛸⛰️🌲');
   add(m,'div','card','<p style="font-size:21px;line-height:1.8">西寶號太空船降落在太魯閣的山林裡，四個艙室需要修理！<br>只有會操作<b>滑鼠</b>和<b>鍵盤</b>的組員，才能讓大家重新起飛。<br>慢慢來，<b>沒有倒數、不會扣分</b>，做錯再試就好。</p>');
   let g='',n='';
-  const pickRow=(title,list,set)=>{const r=add(m,'div','row');r.style.marginTop='10px';add(r,'b','',title);const bs=list.map(v=>btn(r,v,()=>{set(v);bs.forEach(x=>x.style.background=x.textContent===String(v)?'#1f9d5a':'')}))};
-  pickRow('我是幾年級：',['三','四','五','六'],v=>g=v+'年');
-  pickRow('我的座號：',[1,2,3,4,5,6,7,8,9,10,11,12],v=>n=v+'號');
-  const r=add(m,'div','row');r.style.marginTop='14px';
-  btn(r,'🚀 出發！',()=>{S.who=g+n;save();startLevel(0)},'big');
-  btn(r,'🔑 我有存檔密碼',()=>{S.who=g+n;showCode()});
+  const mm=(S.who||'').match(/^(.)年(\d+)號$/);if(mm){g=mm[1];n=mm[2]}
+  const pickRow=(title,list,get,set)=>{const r=add(m,'div','row');r.style.marginTop='10px';add(r,'b','',title);
+    const paint=()=>bs.forEach(x=>x.style.background=x.dataset.v===String(get())?'#1f9d5a':'');
+    const bs=list.map(v=>{const b=btn(r,v,()=>{set(String(v));paint()});b.dataset.v=String(v);return b});paint()};
+  pickRow('我是幾年級：',['三','四','五','六'],()=>g,v=>g=v);
+  pickRow('我的座號：',[1,2,3,4,5,6,7,8,9,10,11,12],()=>n,v=>n=v);
+  const warn=add(m,'p','mid','');warn.style.color='var(--gold)';warn.style.fontSize='20px';warn.style.minHeight='34px';
+  const r=add(m,'div','row');
+  const ready=()=>{if(!g||!n){warn.textContent='👆 請先選年級和座號喔';return false}S.who=g+'年'+n+'號';save();return true};
+  btn(r,Object.keys(S.res).length?'▶️ 繼續任務':'🚀 出發！',()=>{if(ready())startLevel(nextLevel())},'big');
+  btn(r,'🔑 我有存檔密碼',()=>{if(ready())showCode()});
+  btn(r,'👩‍🏫 老師看板',showReport);
 }
 
 /* ========== 全域事件 ========== */
