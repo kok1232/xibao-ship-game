@@ -3,6 +3,10 @@
  * 每位學生（例如「五年3號」）只會有一列，之後只會更新那一列。
  * 只保留「最高」進度：同一位學生在別台電腦從頭玩，不會把較高的紀錄蓋掉。
  */
+// ★ 老師看板密碼：把引號裡的字改成你自己的密碼（至少 6 個字，不要和遊戲裡的清除密碼相同）。
+//   沒改掉這行，看板就讀不到資料。
+var TEACHER_KEY = '請改成你自己的密碼';
+
 var SHEET_NAME = '進度';
 var HEADERS = ['更新時間', '學生', '已修復關數', '總星數', '下一關', '稱號'];
 
@@ -45,8 +49,34 @@ function doPost(e) {
   }
 }
 
-// 用瀏覽器打開網址時顯示 ok，可用來確認部署成功
-function doGet() { return reply_('ok'); }
+// 沒帶密碼：只顯示 ok（用來確認部署成功）。帶了正確密碼：回傳全部學生進度給老師看板。
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (!p.key) return reply_('ok');
+  var cb = /^[A-Za-z_][A-Za-z0-9_]*$/.test(p.callback || '') ? p.callback : '';
+  var out;
+  if (TEACHER_KEY === '請改成你自己的密碼' || p.key !== TEACHER_KEY) {
+    out = { error: 'denied' };
+  } else {
+    var values = sheet_().getDataRange().getValues();
+    var rows = [];
+    for (var i = 1; i < values.length && rows.length < 500; i++) {
+      var v = values[i];
+      rows.push({
+        t: (v[0] instanceof Date) ? v[0].getTime() : 0,
+        who: String(v[1]),
+        done: Number(v[2]) || 0,
+        stars: Number(v[3]) || 0,
+        next: Number(v[4]) || 1,
+        rank: String(v[5] || '')
+      });
+    }
+    out = { rows: rows, now: new Date().getTime() };
+  }
+  var text = cb ? cb + '(' + JSON.stringify(out) + ')' : JSON.stringify(out);
+  return ContentService.createTextOutput(text)
+    .setMimeType(cb ? ContentService.MimeType.JAVASCRIPT : ContentService.MimeType.JSON);
+}
 
 function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();

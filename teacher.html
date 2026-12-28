@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>西寶號 老師看板</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1b2340;--dim:#5b6584;--line:#d5dbea;--accent:#2457d6;
+ --c0:#35c6ff;--c1:#5fe38b;--c2:#ffb347;--c3:#ff7eb6;--gold:#ffd54a;--none:#e8ebf4}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1330;--card:#182150;--ink:#f1f3ff;--dim:#a9b3e6;--line:#34427f;--accent:#7aa2ff;--none:#222c63}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:20px}
+#stat{color:var(--dim);font-size:14px;flex:1}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 14px;font-weight:700}
+button:hover{border-color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:14px 16px 40px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--dim);margin:2px 0 12px;align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.wrap{overflow-x:auto;padding-bottom:6px}
+.grade{margin-bottom:14px}
+.grade h2{font-size:16px;margin:0 0 6px}.grade h2 small{color:var(--dim);font-weight:400;margin-left:8px}
+.row{display:grid;gap:6px;grid-template-columns:repeat(var(--cols),minmax(64px,1fr));min-width:calc(var(--cols)*70px)}
+.cell{height:74px;border-radius:12px;border:2px solid var(--line);background:var(--none);color:var(--ink);padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;position:relative}
+.cell .no{position:absolute;top:3px;left:6px;font-size:11px;color:var(--dim);font-weight:400}
+.cell b{font-size:26px}.cell small{font-size:12px;font-weight:400}
+.cell.empty{border-style:dashed;background:transparent;color:var(--dim);cursor:default}
+.cell.empty:hover{border-color:var(--line)}
+.cell.ch0{background:color-mix(in srgb,var(--c0) 55%,var(--card));border-color:var(--c0)}
+.cell.ch1{background:color-mix(in srgb,var(--c1) 55%,var(--card));border-color:var(--c1)}
+.cell.ch2{background:color-mix(in srgb,var(--c2) 55%,var(--card));border-color:var(--c2)}
+.cell.ch3{background:color-mix(in srgb,var(--c3) 55%,var(--card));border-color:var(--c3)}
+.cell.win{background:var(--gold);border-color:#e0a800;color:#2b2100}
+.cell.stuck{outline:3px dashed #d33;outline-offset:1px}
+.cell.sel{box-shadow:0 0 0 3px var(--accent)}
+#detail{position:sticky;bottom:10px;margin-top:10px;background:var(--card);border:2px solid var(--accent);border-radius:14px;padding:14px 18px;box-shadow:0 6px 24px #0003}
+#detail h3{font-size:20px;margin-bottom:6px}
+#detail dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:16px}
+#detail dt{color:var(--dim)}
+.bar{height:14px;border-radius:8px;background:var(--none);overflow:hidden;margin:8px 0 4px}.bar div{height:100%;background:var(--accent)}
+main.hasdetail{padding-bottom:300px}
+#msg{padding:30px 16px;text-align:center;color:var(--dim);font-size:17px;line-height:1.7}
+.login{max-width:380px;margin:60px auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;text-align:center}
+.login input{font:inherit;font-size:20px;width:100%;padding:10px;margin:12px 0;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
+.err{color:#d33;min-height:22px;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚀 西寶號 老師看板</h1>
+  <span id="stat"></span>
+  <button id="bRef" hidden>🔄 重新整理</button>
+  <button id="bKey" hidden>🔑 換密碼</button>
+</header>
+<main id="main"></main>
+
+<script>
+"use strict";
+/* 與遊戲使用同一個 Google 腳本網址 */
+const CLOUD_URL='https://script.google.com/macros/s/AKfycbzt42Jxvfqfm0sGR0rlwpSps8A2cfrWT-lyeiCpMtmpt3tQialWJkxNbJjOnnX6Vco/exec';
+const NAMES=['收集星塵','蝴蝶攝影師','右鍵工具箱','雙擊開寶箱','拖曳裝零件','峽谷探險','尋找字母鍵','摸黑找基地','火箭發射台','獼猴找果子','數字密碼鎖','山谷呼叫','注音星語','退格與 Delete','游標瞬間移動','Shift 變身術','艦長快捷鍵','雙手挑選術','鍵盤藏寶圖','指令機器人','鍵盤設計師','起飛大作戰'];
+const CHAP=[0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,3];
+const CHAP_NAME=['滑鼠艙','鍵盤艙','文字艙','指揮室'];
+const GRADES=['三','四','五','六'];
+const TOTAL=NAMES.length, STUCK_MIN=5, CLASS_WINDOW_MIN=60, REFRESH_MS=15000;
+
+const $=s=>document.querySelector(s);
+let key='',rows={},selected='',timer=null,lastOk=0,busy=false;
+try{key=localStorage.getItem('xb_teacher_key')||''}catch(e){}
+
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function hhmm(t){const d=new Date(t);return d.toLocaleTimeString('zh-TW',{hour12:false})}
+function ago(ms){const m=Math.floor(ms/60000);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.floor(m/60)+' 小時前':Math.floor(m/1440)+' 天前'}
+
+/* 用 <script> 取資料（JSONP），不受跨網域限制 */
+function fetchRows(){
+  return new Promise((resolve,reject)=>{
+    const cb='__xb'+Date.now();const s=document.createElement('script');
+    const done=()=>{clearTimeout(t);delete window[cb];s.remove()};
+    const t=setTimeout(()=>{done();reject(new Error('timeout'))},15000);
+    window[cb]=d=>{done();resolve(d)};
+    s.onerror=()=>{done();reject(new Error('net'))};
+    s.src=CLOUD_URL+'?key='+encodeURIComponent(key)+'&callback='+cb+'&_='+Date.now();
+    document.head.appendChild(s);
+  });
+}
+
+function showLogin(msg){
+  clearInterval(timer);$('#bRef').hidden=$('#bKey').hidden=true;$('#stat').textContent='';
+  const m=$('#main');
+  m.innerHTML='<div class="login"><h2>🔒 老師看板</h2><p style="color:var(--dim);margin-top:6px">請輸入你在 Google 腳本裡設定的看板密碼</p><input id="pw" type="password" autocomplete="off" placeholder="看板密碼"><div class="err" id="err"></div><button id="go" style="font-size:18px;padding:8px 28px">進入</button></div>';
+  $('#err').textContent=msg||'';
+  const go=()=>{key=$('#pw').value.trim();if(!key)return;try{localStorage.setItem('xb_teacher_key',key)}catch(e){}start()};
+  $('#go').onclick=go;$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#pw').focus();
+}
+
+async function load(){
+  if(busy)return;busy=true;
+  try{
+    const d=await fetchRows();
+    if(d.error==='denied'){busy=false;try{localStorage.removeItem('xb_teacher_key')}catch(e){}return showLogin('密碼不對，或還沒在 Google 腳本裡設定密碼')}
+    rows={};(d.rows||[]).forEach(r=>{rows[r.who]=r});
+    lastOk=Date.now();render();
+  }catch(e){
+    $('#stat').textContent='⚠️ 連不上雲端（'+(e.message==='timeout'?'逾時':'網路')+'），畫面是 '+(lastOk?hhmm(lastOk):'—')+' 的資料';
+    if(!lastOk)$('#main').innerHTML='<div id="msg">連不上雲端。<br>請確認網路，或 Google 腳本網址是否仍有效。<br><br><button onclick="start()">再試一次</button></div>';
+  }
+  busy=false;
+}
+
+function band(r){return r.done>=TOTAL?'win':'ch'+CHAP[Math.min(r.next,TOTAL)-1]}
+function isStuck(r){const a=Date.now()-r.t;return r.done<TOTAL&&a>STUCK_MIN*60000&&a<CLASS_WINDOW_MIN*60000}
+
+function render(){
+  const m=$('#main');
+  let maxSeat=12;Object.keys(rows).forEach(w=>{const n=+w.match(/(\d+)號/)[1];if(n>maxSeat)maxSeat=n});
+  let html='<div class="legend"><span>格子數字＝<b>正在玩第幾關</b>，下面是總星數</span>'
+   +'<span><i style="background:var(--c0)"></i>滑鼠艙 1–6</span><span><i style="background:var(--c1)"></i>鍵盤艙 7–11</span><span><i style="background:var(--c2)"></i>文字艙 12–16</span><span><i style="background:var(--c3)"></i>指揮室 17–22</span><span><i style="background:var(--gold)"></i>全破</span><span>💤 紅虛線＝超過 '+STUCK_MIN+' 分鐘沒有新進度</span></div><div class="wrap">';
+  let online=0,stuck=0;
+  GRADES.forEach(g=>{
+    let n=0;const cells=[];
+    for(let i=1;i<=maxSeat;i++){
+      const who=g+'年'+i+'號',r=rows[who];
+      if(!r){cells.push('<button class="cell empty" disabled><span class="no">'+i+'</span>·</button>');continue}
+      n++;const st=isStuck(r);if(st)stuck++;
+      cells.push('<button class="cell '+band(r)+(st?' stuck':'')+(who===selected?' sel':'')+'" data-who="'+esc(who)+'"><span class="no">'+i+'</span>'
+        +(r.done>=TOTAL?'<b>🎓</b>':'<b>'+Math.min(r.next,TOTAL)+'</b>')+'<small>'+(st?'💤 ':'')+'⭐'+r.stars+'</small></button>');
+    }
+    online+=n;
+    html+='<div class="grade"><h2>'+g+'年級<small>'+n+' 人有紀錄</small></h2><div class="row" style="--cols:'+maxSeat+'">'+cells.join('')+'</div></div>';
+  });
+  html+='</div><div id="detail" hidden></div>';
+  m.innerHTML=html;
+  m.querySelectorAll('.cell[data-who]').forEach(b=>b.onclick=()=>{selected=b.dataset.who;render()});
+  $('#stat').textContent='共 '+online+' 人有紀錄'+(stuck?'，'+stuck+' 人可能卡關':'')+'　·　更新於 '+hhmm(lastOk)+'（每 '+REFRESH_MS/1000+' 秒自動更新）';
+  $('#bRef').hidden=$('#bKey').hidden=false;
+  if(!online)m.insertAdjacentHTML('afterbegin','<div id="msg">雲端還沒有任何學生紀錄。<br>學生在遊戲裡按「出發」或過關後，這裡就會出現。</div>');
+  detail();
+}
+
+function detail(){
+  const d=$('#detail');const mm=$('#main');if(!selected||!rows[selected]){d.hidden=true;mm.classList.remove('hasdetail');return}
+  mm.classList.add('hasdetail');
+  const r=rows[selected],nx=Math.min(r.next,TOTAL),win=r.done>=TOTAL;
+  d.hidden=false;
+  d.innerHTML='<h3>'+esc(selected)+'　'+esc(r.rank)+'</h3><div class="bar"><div style="width:'+(r.done/TOTAL*100)+'%"></div></div>'
+   +'<dl><dt>已修復</dt><dd>'+r.done+' / '+TOTAL+' 關</dd>'
+   +'<dt>目前在</dt><dd>'+(win?'🎓 全部破關':'第 '+nx+' 關「'+esc(NAMES[nx-1])+'」（'+CHAP_NAME[CHAP[nx-1]]+'）')+'</dd>'
+   +'<dt>總星數</dt><dd>⭐ '+r.stars+' / '+TOTAL*3+'</dd>'
+   +'<dt>最後更新</dt><dd>'+(r.t?hhmm(r.t)+'（'+ago(Date.now()-r.t)+'）':'—')+'</dd></dl>'
+   +'<div style="margin-top:8px"><button id="bx">關閉</button></div>';
+  $('#bx').onclick=()=>{selected='';render()};
+}
+
+function start(){
+  if(!key)return showLogin();
+  $('#main').innerHTML='<div id="msg">讀取中…</div>';
+  clearInterval(timer);load();timer=setInterval(load,REFRESH_MS);
+}
+$('#bRef').onclick=()=>load();
+$('#bKey').onclick=()=>{try{localStorage.removeItem('xb_teacher_key')}catch(e){}key='';showLogin()};
+start();
+</script>
+</body>
+</html>
