@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>西寶號 老師看板</title>
+<title>西寶號 全班進度</title>
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--ink:#1b2340;--dim:#5b6584;--line:#d5dbea;--accent:#2457d6;
  --c0:#35c6ff;--c1:#5fe38b;--c2:#ffb347;--c3:#ff7eb6;--gold:#ffd54a;--none:#e8ebf4}
@@ -49,10 +49,9 @@ main.hasdetail{padding-bottom:300px}
 </head>
 <body>
 <header>
-  <h1>🚀 西寶號 老師看板</h1>
+  <h1>🚀 西寶號 全班進度</h1>
   <span id="stat"></span>
   <button id="bRef" hidden>🔄 重新整理</button>
-  <button id="bKey" hidden>🔑 換密碼</button>
 </header>
 <main id="main"></main>
 
@@ -67,8 +66,7 @@ const GRADES=['三','四','五','六'];
 const TOTAL=NAMES.length, STUCK_MIN=5, CLASS_WINDOW_MIN=60, REFRESH_MS=15000;
 
 const $=s=>document.querySelector(s);
-let key='',rows={},selected='',timer=null,lastOk=0,busy=false;
-try{key=localStorage.getItem('xb_teacher_key')||''}catch(e){}
+let rows={},selected='',timer=null,lastOk=0,busy=false;
 
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function hhmm(t){const d=new Date(t);return d.toLocaleTimeString('zh-TW',{hour12:false})}
@@ -82,25 +80,15 @@ function fetchRows(){
     const t=setTimeout(()=>{done();reject(new Error('timeout'))},15000);
     window[cb]=d=>{done();resolve(d)};
     s.onerror=()=>{done();reject(new Error('net'))};
-    s.src=CLOUD_URL+'?key='+encodeURIComponent(key)+'&callback='+cb+'&_='+Date.now();
+    s.src=CLOUD_URL+'?view=1&callback='+cb+'&_='+Date.now();
     document.head.appendChild(s);
   });
-}
-
-function showLogin(msg){
-  clearInterval(timer);$('#bRef').hidden=$('#bKey').hidden=true;$('#stat').textContent='';
-  const m=$('#main');
-  m.innerHTML='<div class="login"><h2>🔒 老師看板</h2><p style="color:var(--dim);margin-top:6px">請輸入你在 Google 腳本裡設定的看板密碼</p><input id="pw" type="password" autocomplete="off" placeholder="看板密碼"><div class="err" id="err"></div><button id="go" style="font-size:18px;padding:8px 28px">進入</button></div>';
-  $('#err').textContent=msg||'';
-  const go=()=>{key=$('#pw').value.trim();if(!key)return;try{localStorage.setItem('xb_teacher_key',key)}catch(e){}start()};
-  $('#go').onclick=go;$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#pw').focus();
 }
 
 async function load(){
   if(busy)return;busy=true;
   try{
     const d=await fetchRows();
-    if(d.error==='denied'){busy=false;try{localStorage.removeItem('xb_teacher_key')}catch(e){}return showLogin('密碼不對，或還沒在 Google 腳本裡設定密碼')}
     rows={};(d.rows||[]).forEach(r=>{rows[r.who]=r});
     lastOk=Date.now();render();
   }catch(e){
@@ -135,7 +123,7 @@ function render(){
   m.innerHTML=html;
   m.querySelectorAll('.cell[data-who]').forEach(b=>b.onclick=()=>{selected=b.dataset.who;render()});
   $('#stat').textContent='共 '+online+' 人有紀錄'+(stuck?'，'+stuck+' 人可能卡關':'')+'　·　更新於 '+hhmm(lastOk)+'（每 '+REFRESH_MS/1000+' 秒自動更新）';
-  $('#bRef').hidden=$('#bKey').hidden=false;
+  $('#bRef').hidden=false;
   if(!online)m.insertAdjacentHTML('afterbegin','<div id="msg">雲端還沒有任何學生紀錄。<br>學生在遊戲裡按「出發」或過關後，這裡就會出現。</div>');
   detail();
 }
@@ -155,12 +143,10 @@ function detail(){
 }
 
 function start(){
-  if(!key)return showLogin();
   $('#main').innerHTML='<div id="msg">讀取中…</div>';
   clearInterval(timer);load();timer=setInterval(load,REFRESH_MS);
 }
 $('#bRef').onclick=()=>load();
-$('#bKey').onclick=()=>{try{localStorage.removeItem('xb_teacher_key')}catch(e){}key='';showLogin()};
 start();
 </script>
 </body>
