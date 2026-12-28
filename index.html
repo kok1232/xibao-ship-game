@@ -98,6 +98,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid 
 /* ★ 老師設定：把 Google Apps Script 部署後的網址（以 /exec 結尾）貼在引號中。留空＝不上傳雲端。 */
 /* ★ 老師密碼：清除紀錄時需要輸入 */
 const TEACHER_PIN='711109';
+const TEACHER_UI=/[?&]teacher=1/.test(location.search); /* 網址加 ?teacher=1 才顯示老師看板按鈕；平常連點標題 5 下也能開 */
 const CLOUD_URL='https://script.google.com/macros/s/AKfycbzt42Jxvfqfm0sGR0rlwpSps8A2cfrWT-lyeiCpMtmpt3tQialWJkxNbJjOnnX6Vco/exec';
 /* ========== 基本工具 ========== */
 const $=s=>document.querySelector(s);
@@ -589,7 +590,7 @@ function showMap(){
   const top=add(m,'div','row');
   btn(top,doneCount()?'▶️ 繼續任務':'▶️ 開始任務',()=>startLevel(nextLevel()),'big');
   btn(top,'🔑 存檔密碼',showCode);
-  btn(top,'👩‍🏫 老師看板',showReport);
+  if(TEACHER_UI)btn(top,'👩‍🏫 老師看板',showReport);
   btn(top,'✏️ 改年級座號',showWelcome);
   add(m,'div','mid',rank()+'　已修復 '+doneCount()+' / '+LEVELS.length).style.margin='6px';
   CH.forEach((c,ci)=>{add(m,'h2','ch',c.name).style.color=c.color;const g=add(m,'div','map');
@@ -725,7 +726,7 @@ function showWelcome(){
   const ready=()=>{if(!g||!n){warn.textContent='👆 請先選年級和座號喔';return false}S.who=g+'年'+n+'號';save();queueSync();return true};
   btn(r,Object.keys(S.res).length?'▶️ 繼續任務':'🚀 出發！',()=>{if(ready())startLevel(nextLevel())},'big');
   btn(r,'🔑 我有存檔密碼',()=>{if(ready())showCode()});
-  btn(r,'👩‍🏫 老師看板',showReport);
+  if(TEACHER_UI)btn(r,'👩‍🏫 老師看板',showReport);
 }
 
 /* ========== 全域事件 ========== */
@@ -751,6 +752,11 @@ $('#bHint').onclick=e=>{e.target.blur();if(cur<0)return;hinted=true;say('💡 '+
 $('#bSkip').onclick=()=>{if(cur<0||finished)return;finished=true;record({stars:0,skip:true});const n=cur+1;n<LEVELS.length?startLevel(n):showMap()};
 $('#bSnd').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊':'🔇';e.target.blur()};
 $('#bFull').onclick=e=>{e.target.blur();if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen()};
+
+/* 隱藏入口：3 秒內連點標題 5 下 */
+(()=>{let n=0,t=0;document.querySelector('header h1').addEventListener('click',()=>{
+  const now=Date.now();n=now-t<3000?n+1:1;t=now;
+  if(n>=5){n=0;if(!document.querySelector('.overlay'))showReport()}})})();
 
 /* 碼錶：只往上數，不影響星星 */
 setInterval(()=>{const t=$('.timer');if(t&&cur>=0&&!finished)t.textContent='⏱️ '+clock(Math.floor((Date.now()-startAt)/1000))},250);
