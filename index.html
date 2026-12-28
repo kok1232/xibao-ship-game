@@ -98,7 +98,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid 
 /* ★ 老師設定：把 Google Apps Script 部署後的網址（以 /exec 結尾）貼在引號中。留空＝不上傳雲端。 */
 /* ★ 老師密碼：清除紀錄時需要輸入 */
 const TEACHER_PIN='711109';
-const TEACHER_UI=/[?&]teacher=1/.test(location.search); /* 網址加 ?teacher=1 才顯示老師看板按鈕；平常連點標題 5 下也能開 */
+const BOARD_URL='https://kok1232.github.io/xibao-ship-game/teacher.html'; /* 全班進度看板 */
+function openBoard(){const w=window.open(BOARD_URL,'_blank','noopener');if(!w)say('瀏覽器擋住了新分頁，請允許彈出視窗')}
 const CLOUD_URL='https://script.google.com/macros/s/AKfycbyxu-JSf7gj-dtAW6QYIQHLPym8akvPTJKyUbfoMa1zDeaJHhoPrS6bHMZFtIJbvv0/exec';
 /* ========== 基本工具 ========== */
 const $=s=>document.querySelector(s);
@@ -590,7 +591,8 @@ function showMap(){
   const top=add(m,'div','row');
   btn(top,doneCount()?'▶️ 繼續任務':'▶️ 開始任務',()=>startLevel(nextLevel()),'big');
   btn(top,'🔑 存檔密碼',showCode);
-  if(TEACHER_UI)btn(top,'👩‍🏫 老師看板',showReport);
+  btn(top,'🏆 大家的進度',openBoard);
+  btn(top,'📋 我的紀錄',showReport);
   btn(top,'✏️ 改年級座號',showWelcome);
   add(m,'div','mid',rank()+'　已修復 '+doneCount()+' / '+LEVELS.length).style.margin='6px';
   CH.forEach((c,ci)=>{add(m,'h2','ch',c.name).style.color=c.color;const g=add(m,'div','map');
@@ -680,7 +682,7 @@ function report(){
 const HEAD=['關','名稱','結果','首次秒數','最快秒數','失誤','用提示','次數'];
 function showReport(){
   const [o,b]=modal();
-  add(b,'h2','','👩‍🏫 起點能力紀錄　'+(S.who||'（未填座號）'));
+  add(b,'h2','','📋 我的紀錄　'+(S.who||'（未填座號）'));
   const t=add(b,'table');t.innerHTML='<tr>'+HEAD.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+report().map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
   add(b,'p','',CLOUD_URL?'☁️ 雲端上傳：已設定'+(S.dirty?'（有資料尚未送出）':'（目前都已送出）'):'☁️ 雲端上傳：尚未設定（資料只存在這台電腦）');
   const r=add(b,'div','row');
@@ -689,7 +691,7 @@ function showReport(){
     const csv='\ufeff'+[['學生',...HEAD],...report().map(x=>[S.who,...x])].map(x=>x.join(',')).join('\r\n');
     const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='西寶紀錄_'+(S.who||'未填')+'.csv';a.click();
   });
-  btn(r,'🔓 解鎖全部關卡',()=>{S.unlockAll=true;save();o.close()});
+  btn(r,'🔓 解鎖全部關卡',()=>askPin(()=>{S.unlockAll=true;save();o.close()}));
   btn(r,'🧽 清除，換下一位',()=>askPin(()=>{
     const warn=S.dirty&&CLOUD_URL?'\n\n注意：還有資料尚未送到雲端，清除後會遺失。建議先按「立即補送」。':'';
     if(confirm('確定清除這台電腦上的紀錄嗎？'+warn)){S={who:'',res:{},tried:{},unlockAll:false};save();o.remove();showWelcome()}}));
@@ -726,7 +728,8 @@ function showWelcome(){
   const ready=()=>{if(!g||!n){warn.textContent='👆 請先選年級和座號喔';return false}S.who=g+'年'+n+'號';save();queueSync();return true};
   btn(r,Object.keys(S.res).length?'▶️ 繼續任務':'🚀 出發！',()=>{if(ready())startLevel(nextLevel())},'big');
   btn(r,'🔑 我有存檔密碼',()=>{if(ready())showCode()});
-  if(TEACHER_UI)btn(r,'👩‍🏫 老師看板',showReport);
+  btn(r,'🏆 大家的進度',openBoard);
+  btn(r,'📋 我的紀錄',showReport);
 }
 
 /* ========== 全域事件 ========== */
@@ -752,11 +755,6 @@ $('#bHint').onclick=e=>{e.target.blur();if(cur<0)return;hinted=true;say('💡 '+
 $('#bSkip').onclick=()=>{if(cur<0||finished)return;finished=true;record({stars:0,skip:true});const n=cur+1;n<LEVELS.length?startLevel(n):showMap()};
 $('#bSnd').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊':'🔇';e.target.blur()};
 $('#bFull').onclick=e=>{e.target.blur();if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen()};
-
-/* 隱藏入口：3 秒內連點標題 5 下 */
-(()=>{let n=0,t=0;document.querySelector('header h1').addEventListener('click',()=>{
-  const now=Date.now();n=now-t<3000?n+1:1;t=now;
-  if(n>=5){n=0;if(!document.querySelector('.overlay'))showReport()}})})();
 
 /* 碼錶：只往上數，不影響星星 */
 setInterval(()=>{const t=$('.timer');if(t&&cur>=0&&!finished)t.textContent='⏱️ '+clock(Math.floor((Date.now()-startAt)/1000))},250);
