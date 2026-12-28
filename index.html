@@ -96,6 +96,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid 
 <script>
 "use strict";
 /* ★ 老師設定：把 Google Apps Script 部署後的網址（以 /exec 結尾）貼在引號中。留空＝不上傳雲端。 */
+/* ★ 老師密碼：清除紀錄時需要輸入 */
+const TEACHER_PIN='711109';
 const CLOUD_URL='https://script.google.com/macros/s/AKfycbzt42Jxvfqfm0sGR0rlwpSps8A2cfrWT-lyeiCpMtmpt3tQialWJkxNbJjOnnX6Vco/exec';
 /* ========== 基本工具 ========== */
 const $=s=>document.querySelector(s);
@@ -687,8 +689,23 @@ function showReport(){
     const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='西寶紀錄_'+(S.who||'未填')+'.csv';a.click();
   });
   btn(r,'🔓 解鎖全部關卡',()=>{S.unlockAll=true;save();o.close()});
-  btn(r,'🧽 清除，換下一位',()=>{if(confirm('確定清除這台電腦上的紀錄嗎？')){S={who:'',res:{},tried:{},unlockAll:false};save();o.remove();showWelcome()}});
+  btn(r,'🧽 清除，換下一位',()=>askPin(()=>{
+    const warn=S.dirty&&CLOUD_URL?'\n\n注意：還有資料尚未送到雲端，清除後會遺失。建議先按「立即補送」。':'';
+    if(confirm('確定清除這台電腦上的紀錄嗎？'+warn)){S={who:'',res:{},tried:{},unlockAll:false};save();o.remove();showWelcome()}}));
   btn(r,'關閉',()=>o.close(),'big');
+}
+
+function askPin(ok){
+  const o=add(document.body,'div','overlay');o.style.zIndex=40;const b=add(o,'div','box');b.style.maxWidth='380px';
+  add(b,'h2','','🔒 老師密碼');
+  const i=add(b,'input');i.type='password';i.inputMode='numeric';i.autocomplete='off';
+  i.style.cssText='font-size:30px;text-align:center;width:100%;padding:8px;border-radius:10px;border:3px solid var(--line);margin:10px 0;letter-spacing:6px';
+  const m=add(b,'p','','　');m.style.color='var(--gold)';
+  const r=add(b,'div','row');
+  const go=()=>{if(i.value===TEACHER_PIN){o.remove();ok()}else{m.textContent='密碼不對喔';i.value='';i.focus()}};
+  btn(r,'取消',()=>o.remove());btn(r,'確定',go,'big');
+  i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go();else if(e.key==='Escape')o.remove()});
+  i.focus();
 }
 
 function showWelcome(){
