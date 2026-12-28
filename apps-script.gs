@@ -56,7 +56,7 @@ function doGet(e) {
   for (var i = 1; i < values.length && rows.length < 500; i++) {
     var v = values[i];
     rows.push({
-      t: (v[0] instanceof Date) ? v[0].getTime() : 0,
+      t: time_(v[0]),
       who: String(v[1]),
       done: Number(v[2]) || 0,
       stars: Number(v[3]) || 0,
@@ -80,6 +80,12 @@ function sheet_() {
     sh.getRange('A:A').setNumberFormat('MM/dd HH:mm:ss');
   }
   return sh;
+}
+// 把「更新時間」欄轉成毫秒；日期物件、文字日期都能處理
+function time_(x) {
+  if (x && typeof x.getTime === 'function') return x.getTime();
+  var n = Date.parse(x);
+  return isNaN(n) ? 0 : n;
 }
 function clamp_(v, lo, hi) {
   v = Math.round(Number(v));
