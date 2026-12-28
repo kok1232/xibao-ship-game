@@ -29,6 +29,8 @@ header button{background:#fff9;color:#06122b;padding:6px 10px}
 main{flex:1;overflow:auto;padding:10px 16px;display:flex;flex-direction:column;align-items:center}
 .mission{width:100%;max-width:980px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 14px;display:flex;gap:12px;align-items:center}
 .mission .ic{font-size:34px}.mission p{flex:1;font-size:18px;line-height:1.45}.mission b{color:var(--gold)}
+.cloud{font-size:13px;font-weight:700;white-space:nowrap;background:#fff7;border-radius:10px;padding:2px 8px}
+.cloud.off{background:#ffe100}
 .timer{font:700 20px Consolas,monospace;white-space:nowrap;color:var(--dim)}
 .prog{font-weight:900;color:var(--ok);white-space:nowrap;font-size:20px}
 #msg{min-height:30px;font-size:19px;color:var(--gold);text-align:center;padding:3px}
@@ -80,7 +82,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid 
 <body>
 <header>
   <h1>🚀 西寶號修復任務</h1>
-  <span id="who"></span>
+  <span id="who"></span><span id="cloud" class="cloud" hidden></span>
   <div id="dots"></div>
   <div id="badge">準備</div>
   <button id="bMap">🗺️ 地圖</button>
@@ -93,6 +95,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid 
 
 <script>
 "use strict";
+/* ★ 老師設定：把 Google Apps Script 部署後的網址（以 /exec 結尾）貼在引號中。留空＝不上傳雲端。 */
+const CLOUD_URL='https://script.google.com/macros/s/AKfycbzt42Jxvfqfm0sGR0rlwpSps8A2cfrWT-lyeiCpMtmpt3tQialWJkxNbJjOnnX6Vco/exec';
 /* ========== 基本工具 ========== */
 const $=s=>document.querySelector(s);
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e}
@@ -119,6 +123,31 @@ const KEY='xibao_ship_v1';
 let S={who:'',res:{},tried:{},unlockAll:false};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.res)S=Object.assign(S,d)}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ========== 雲端同步（只送總進度，送不出去會留著稍後補送） ========== */
+let sending=false,cloudState='idle';
+function cloudShow(state){
+  if(state)cloudState=state;state=cloudState;
+  const c=document.getElementById('cloud');if(!c)return;
+  if(!CLOUD_URL){c.hidden=true;return}
+  c.hidden=false;c.className='cloud'+(state==='off'?' off':'');
+  c.textContent=state==='idle'?'☁️ 雲端已啟用':state==='ok'?'☁️ 已送出':state==='off'?'☁️ 沒網路，稍後補送':'☁️ 傳送中';
+}
+function cloudPayload(){
+  return {who:S.who,done:doneCount(),stars:totalStars(),next:Math.min(nextLevel()+1,LEVELS.length),rank:rank(),ver:1};
+}
+function cloudFlush(){
+  if(!CLOUD_URL||!S.who||!S.dirty||sending)return;
+  sending=true;cloudShow('busy');
+  const body=JSON.stringify(cloudPayload());
+  fetch(CLOUD_URL,{method:'POST',mode:'no-cors',body:body})
+    .then(()=>{if(body===JSON.stringify(cloudPayload())){S.dirty=false;save()}cloudShow('ok')})
+    .catch(()=>cloudShow('off'))
+    .finally(()=>{sending=false;if(S.dirty&&body!==JSON.stringify(cloudPayload()))cloudFlush()});
+}
+function queueSync(){if(!CLOUD_URL||!S.who)return;S.dirty=true;save();cloudFlush()}
+window.addEventListener('online',cloudFlush);
+setInterval(cloudFlush,30000);
 
 /* ========== 章節 ========== */
 const CH=[
@@ -529,7 +558,7 @@ function loadCode(code){
   const bits=v.map(x=>x.toString(2).padStart(5,'0')).join('');
   LEVELS.forEach((_,i)=>{const st=parseInt(bits.substr(i*2,2),2);const old=(S.res[i]&&S.res[i].stars)||0;
     if(st>old)S.res[i]=Object.assign({sec:0,miss:0,hint:false,plays:0},S.res[i],{stars:st,skip:false})});
-  save();return true;
+  save();queueSync();return true;
 }
 
 /* ========== 畫面 ========== */
@@ -541,7 +570,7 @@ function rank(){const n=doneCount();return n>=LEVELS.length?(totalStars()>=60?'�
 function nextLevel(){for(let i=0;i<LEVELS.length;i++)if(!passed(i))return i;const j=LEVELS.findIndex((_,i)=>!(S.res[i]&&S.res[i].stars));return j<0?0:j}
 
 function header(){
-  $('#who').textContent=S.who;
+  $('#who').textContent=S.who;cloudShow();
   const d=$('#dots');d.innerHTML='';
   const nx=cur>=0?cur:nextLevel();
   CH.forEach((c,ci)=>{const g=add(d,'span','g');LEVELS.forEach((lv,i)=>{if(lv.ch!==ci)return;const r=S.res[i];
@@ -586,7 +615,7 @@ function record(patch){
   const first=!old.plays;
   S.res[cur]={best,stars:Math.max(old.stars,patch.stars),skip:patch.skip&&!old.stars,
     sec:first?sec:old.sec,miss:first?miss:old.miss,hint:first?hinted:old.hint,plays:old.plays+1};
-  save();
+  save();queueSync();
 }
 
 function win(){
@@ -650,7 +679,9 @@ function showReport(){
   const [o,b]=modal();
   add(b,'h2','','👩‍🏫 起點能力紀錄　'+(S.who||'（未填座號）'));
   const t=add(b,'table');t.innerHTML='<tr>'+HEAD.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+report().map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
+  add(b,'p','',CLOUD_URL?'☁️ 雲端上傳：已設定'+(S.dirty?'（有資料尚未送出）':'（目前都已送出）'):'☁️ 雲端上傳：尚未設定（資料只存在這台電腦）');
   const r=add(b,'div','row');
+  if(CLOUD_URL)btn(r,'☁️ 立即補送',()=>{S.dirty=true;cloudFlush()});
   btn(r,'💾 下載 CSV',()=>{
     const csv='\ufeff'+[['學生',...HEAD],...report().map(x=>[S.who,...x])].map(x=>x.join(',')).join('\r\n');
     const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='西寶紀錄_'+(S.who||'未填')+'.csv';a.click();
@@ -674,7 +705,7 @@ function showWelcome(){
   pickRow('我的座號：',[1,2,3,4,5,6,7,8,9,10,11,12],()=>n,v=>n=v);
   const warn=add(m,'p','mid','');warn.style.color='var(--gold)';warn.style.fontSize='20px';warn.style.minHeight='34px';
   const r=add(m,'div','row');
-  const ready=()=>{if(!g||!n){warn.textContent='👆 請先選年級和座號喔';return false}S.who=g+'年'+n+'號';save();return true};
+  const ready=()=>{if(!g||!n){warn.textContent='👆 請先選年級和座號喔';return false}S.who=g+'年'+n+'號';save();queueSync();return true};
   btn(r,Object.keys(S.res).length?'▶️ 繼續任務':'🚀 出發！',()=>{if(ready())startLevel(nextLevel())},'big');
   btn(r,'🔑 我有存檔密碼',()=>{if(ready())showCode()});
   btn(r,'👩‍🏫 老師看板',showReport);
