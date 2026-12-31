@@ -223,7 +223,17 @@
   th { background: #f1f5f9; font-weight: 900; }
 
   .app-shell { height: 100dvh !important; }
-  #hudSeat, #btnTeacher, #ovWelcome, #teacherModal { display: none !important; }
+  #hudSeat, #btnTeacher, #ovWelcome, #teacherModal, #hudBadges, #hudCoins, .badge-strip, .lobby-bottom, .hero-showcase button[onclick*="openShop"], .single-stage button[onclick*="openShop"], #ovPopup button[onclick*="openDoubleChest"] { display: none !important; }
+  .hero-showcase > div:last-child { display: none !important; }
+  #btnPause { background: linear-gradient(180deg,#fde047,#f59e0b) !important; color: #111827 !important; border: 3px solid #111827 !important; box-shadow: 0 3px 0 #111827 !important; font-weight: 900 !important; }
+  #ovPause { z-index: 45; }
+  .pause-card { background: #fff; border: 5px solid #111827; border-radius: 26px; padding: 26px 32px; max-width: 440px; width: 92%; text-align: center; box-shadow: 0 10px 0 #111827, 0 22px 48px rgba(0,0,0,0.45); }
+  .pause-card h2 { margin: 8px 0 6px; font-size: 30px; font-weight: 900; color: #0f172a; }
+  .pause-card p { margin: 0 0 18px; font-size: 16px; font-weight: 800; color: #475569; }
+  @keyframes flashRing { 0%,100% { box-shadow: inset 0 0 0 0 rgba(250,204,21,0); } 50% { box-shadow: inset 0 0 0 12px rgba(250,204,21,0.95); } }
+  .goal-flash { animation: flashRing 0.4s ease-in-out 4; }
+  .storm-dock { gap: 8px !important; flex-wrap: wrap !important; max-width: 1080px; justify-content: center; }
+  .storm-dock .pbtn.sm { font-size: 19px !important; padding: 11px 18px !important; border-radius: 16px !important; border-width: 3px !important; }
   .single-stage {
     border-radius: 24px; padding: 24px 26px; border: 4px solid rgba(255,255,255,0.85);
     display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px;
@@ -269,6 +279,7 @@
       <span class="hud-stat coin" id="hudCoins">🪙 0</span>
       <button type="button" class="hud-stat medal" id="hudBadges" onclick="openBadgesModal()" title="點我看成就與領獎金">🏅 0/5</button>
       <span class="hud-stat save-ok hidden" id="hudSave">💾</span>
+      <button type="button" class="icon-btn hidden" id="btnPause" onclick="togglePause()">⏸️ 暫停</button>
       <button type="button" class="icon-btn home hidden" id="btnHome" onclick="goLobby()">🏠 開始頁</button>
       <button type="button" class="icon-btn" id="btnSound">🔊</button>
       <button type="button" class="icon-btn" id="btnTeacher" title="教師與換人">👩‍🏫 換人</button>
@@ -315,6 +326,17 @@
 
       <!-- 4. 結算 / 寶箱 / 商店 / 成就彈窗 -->
       <div class="overlay dim hidden" id="ovPopup"></div>
+      <div class="overlay dim hidden" id="ovPause">
+        <div class="pause-card">
+          <div style="font-size:54px; line-height:1;">⏸️</div>
+          <h2>休息一下！</h2>
+          <p>有問題可以先舉手問老師，準備好再繼續玩！</p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="pbtn green" style="font-size:20px; padding:12px 28px;" onclick="togglePause(false)">▶ 繼續玩！</button>
+            <button type="button" class="pbtn orange" style="font-size:18px; padding:12px 22px;" onclick="togglePause(false); goLobby();">🏠 回開始頁</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -502,6 +524,8 @@ function updateHud() {
   document.getElementById("hudCoins").textContent = `🪙 ${state.coins}`;
   document.getElementById("hudBadges").textContent = `🏅 ${countBadges()}/5`;
   document.getElementById("btnHome").classList.toggle("hidden", state.mode==="welcome" || state.mode==="lobby");
+  const bp = document.getElementById("btnPause");
+  if (bp) bp.classList.toggle("hidden", state.mode === "welcome" || state.mode === "lobby");
 }
 
 /* =====================================================================
@@ -1137,29 +1161,44 @@ const STORM_EVENTS = [
 let gStorm = null;
 function startStorm() {
   state.mode = "storm"; updateHud();
-  const sec = getRoundSec();
-  gStorm = { score: 0, combo: 0, frames: sec*60, ev: STORM_EVENTS[0], boltT: 0, okFlash: 0, shield: state.petEq==="uni"?1:0, ended: false };
+  const sec = getRoundSec() + 30;
+  gStorm = { score: 0, combo: 0, solved: 0, goal: 10, frames: sec*60, ev: STORM_EVENTS[0], boltT: 0, okFlash: 0, shield: state.petEq==="uni"?1:0, ended: false };
   nextStormEv(); renderStormHud();
 }
-function nextStormEv() { gStorm.ev = STORM_EVENTS[Math.floor(Math.random()*STORM_EVENTS.length)]; gStorm.boltT = 0; }
+function nextStormEv() {
+  const prevId = gStorm.ev ? gStorm.ev.id : null;
+  const pool = STORM_EVENTS.filter(e => e.id !== prevId);
+  gStorm.ev = pool[Math.floor(Math.random()*pool.length)];
+  gStorm.boltT = 0;
+}
 function renderStormHud() {
   const g = gStorm; if (!g) return;
-  showPlayHud(`🏆 ${g.score} 分`, `⏳ ${Math.ceil(g.frames/60)}s`, `🔥 ×${g.combo}`, `
-    <button type="button" class="pbtn sm orange" onclick="actStorm('bat_series')">⚡ 電池串聯（最亮）</button>
-    <button type="button" class="pbtn sm blue" onclick="actStorm('bat_parallel')">🔋 電池並聯（持久）</button>
-    <button type="button" class="pbtn sm green" onclick="actStorm('bulb_parallel')">🔀 燈泡並聯（獨立）</button>
-    <button type="button" class="pbtn sm red" onclick="actStorm('bulb_series')">🔗 燈泡串聯</button>
-    <button type="button" class="pbtn sm purple" onclick="actStorm('motor_on')">🌀 啟動小馬達</button>
-    <button type="button" class="pbtn xs yellow" onclick="endMiniGame('storm', gStorm.score)">⏹️ 結算</button>
+  showPlayHud(`✅ ${g.solved}/${g.goal} 題 ｜ 🏆 ${g.score} 分`, `⏳ ${Math.ceil(g.frames/60)}s`, `🔥 ×${g.combo}`, `
+    <div class="storm-dock" style="display:flex; align-items:center;">
+      <button type="button" class="pbtn sm orange" onclick="actStorm('bat_series')">⚡ 電池串聯（最亮）</button>
+      <button type="button" class="pbtn sm blue" onclick="actStorm('bat_parallel')">🔋 電池並聯（持久）</button>
+      <button type="button" class="pbtn sm green" onclick="actStorm('bulb_parallel')">🔀 燈泡並聯（獨立）</button>
+      <button type="button" class="pbtn sm red" onclick="actStorm('bulb_series')">🔗 燈泡串聯</button>
+      <button type="button" class="pbtn sm purple" onclick="actStorm('motor_on')">🌀 啟動小馬達</button>
+      <button type="button" class="pbtn xs yellow" onclick="endMiniGame('storm', gStorm.score)">⏹️ 結算</button>
+    </div>
   `);
 }
 function actStorm(choice) {
-  const g = gStorm; if (!g || g.ended) return;
+  const g = gStorm; if (!g || g.ended || gamePaused) return;
   const fBon = state.decorsOwned.includes("neon") ? 3 : 0;
   if (choice === g.ev.ans) {
-    g.combo++; const pts = Math.round((28 + Math.min(g.combo,6)*6 + fBon) * getScoreMult());
+    g.combo++; g.solved++;
+    const pts = Math.round((28 + Math.min(g.combo,6)*6 + fBon) * getScoreMult());
     g.score += pts; g.okFlash = 22; SFX.win();
     spawnFx(W/2, 290, "#fde047", 28); spawnText(W/2, 240, `${g.ev.okMsg} +${pts}`, "#4ade80", 28);
+    if (g.solved >= g.goal) {
+      g.score += 100;
+      spawnText(W/2, 185, "🎉 搶救完成 10 題！過關獎勵 +100！", "#fde047", 34);
+      document.getElementById("playGoal").textContent = `✅ ${g.solved}/${g.goal} 題 ｜ 🏆 ${g.score} 分`;
+      setTimeout(() => { if (gStorm && !gStorm.ended) endMiniGame("storm", gStorm.score); }, 650);
+      return;
+    }
     nextStormEv();
   } else if (g.shield > 0) {
     g.shield--; SFX.pop(4); spawnText(W/2, 240, "🦄 獨角獸護盾保住連擊！再選一次！", "#e9d5ff", 26);
@@ -1167,7 +1206,7 @@ function actStorm(choice) {
     g.combo = 0; g.boltT = 28; shakeFrames = 14; SFX.bad();
     spawnText(W/2, 240, g.ev.badMsg, "#fca5a5", 26);
   }
-  document.getElementById("playGoal").textContent = `🏆 ${g.score} 分`;
+  document.getElementById("playGoal").textContent = `✅ ${g.solved}/${g.goal} 題 ｜ 🏆 ${g.score} 分`;
   document.getElementById("playCombo").textContent = `🔥 ×${g.combo}`;
 }
 function tickStorm() {
@@ -1316,7 +1355,24 @@ function drawWhack() {
 /* =====================================================================
    【結算、雙倍寶箱、15件商店、可點擊成就獎金板與大廳】
    ===================================================================== */
-function hideAllOv() { ["ovWelcome","ovLobby","ovPlay","ovPopup"].forEach(id=>document.getElementById(id).classList.add("hidden")); }
+let gamePaused = false;
+function togglePause(force) {
+  if (state.mode === "welcome" || state.mode === "lobby") { gamePaused = false; return; }
+  gamePaused = (typeof force === "boolean") ? force : !gamePaused;
+  const ov = document.getElementById("ovPause");
+  const bp = document.getElementById("btnPause");
+  if (ov) ov.classList.toggle("hidden", !gamePaused);
+  if (bp) bp.textContent = gamePaused ? "▶ 繼續" : "⏸️ 暫停";
+}
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" || e.key === "p" || e.key === "P") {
+    if (state.mode !== "welcome" && state.mode !== "lobby") {
+      const pop = document.getElementById("ovPopup");
+      if (pop && pop.classList.contains("hidden")) togglePause();
+    }
+  }
+});
+function hideAllOv() { ["ovWelcome","ovLobby","ovPlay","ovPopup","ovPause"].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }); gamePaused = false; const bp = document.getElementById("btnPause"); if (bp) bp.textContent = "⏸️ 暫停"; }
 function showPlayHud(goal, timer, combo, dockHtml) {
   hideAllOv(); document.getElementById("ovPlay").classList.remove("hidden");
   document.getElementById("playGoal").textContent = goal;
@@ -1595,6 +1651,7 @@ function goLobby() {
 
 function launchGame(k) { SFX.pop(3); if (k==="td") startTD(); else if (k==="catch") startCatch(); else if (k==="storm") startStorm(); else startWhack(); }
 function handleCanvasClick(x, y) {
+  if (gamePaused) return;
   if (state.mode==="td" && gTD && !gTD.ended) clickTD(x, y);
   else if (state.mode==="whack" && gWhack && !gWhack.ended) clickWhack(x, y);
 }
@@ -1629,10 +1686,10 @@ function loop() {
   animTick++;
   ctx.save();
   if (shakeFrames > 0) { shakeFrames--; ctx.translate((Math.random()-0.5)*14, (Math.random()-0.5)*10); }
-  if (state.mode==="td") { tickTD(); drawTD(); }
-  else if (state.mode==="catch") { tickCatch(); drawCatch(); }
-  else if (state.mode==="storm") { tickStorm(); drawStorm(); }
-  else if (state.mode==="whack") { tickWhack(); drawWhack(); }
+  if (state.mode==="td") { if (!gamePaused) tickTD(); drawTD(); }
+  else if (state.mode==="catch") { if (!gamePaused) tickCatch(); drawCatch(); }
+  else if (state.mode==="storm") { if (!gamePaused) tickStorm(); drawStorm(); }
+  else if (state.mode==="whack") { if (!gamePaused) tickWhack(); drawWhack(); }
   else drawBgLobby();
 
   if (document.getElementById("shopPreviewCanvas")) drawShopPreview();

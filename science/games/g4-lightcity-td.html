@@ -223,7 +223,17 @@
   th { background: #f1f5f9; font-weight: 900; }
 
   .app-shell { height: 100dvh !important; }
-  #hudSeat, #btnTeacher, #ovWelcome, #teacherModal { display: none !important; }
+  #hudSeat, #btnTeacher, #ovWelcome, #teacherModal, #hudBadges, #hudCoins, .badge-strip, .lobby-bottom, .hero-showcase button[onclick*="openShop"], .single-stage button[onclick*="openShop"], #ovPopup button[onclick*="openDoubleChest"] { display: none !important; }
+  .hero-showcase > div:last-child { display: none !important; }
+  #btnPause { background: linear-gradient(180deg,#fde047,#f59e0b) !important; color: #111827 !important; border: 3px solid #111827 !important; box-shadow: 0 3px 0 #111827 !important; font-weight: 900 !important; }
+  #ovPause { z-index: 45; }
+  .pause-card { background: #fff; border: 5px solid #111827; border-radius: 26px; padding: 26px 32px; max-width: 440px; width: 92%; text-align: center; box-shadow: 0 10px 0 #111827, 0 22px 48px rgba(0,0,0,0.45); }
+  .pause-card h2 { margin: 8px 0 6px; font-size: 30px; font-weight: 900; color: #0f172a; }
+  .pause-card p { margin: 0 0 18px; font-size: 16px; font-weight: 800; color: #475569; }
+  @keyframes flashRing { 0%,100% { box-shadow: inset 0 0 0 0 rgba(250,204,21,0); } 50% { box-shadow: inset 0 0 0 12px rgba(250,204,21,0.95); } }
+  .goal-flash { animation: flashRing 0.4s ease-in-out 4; }
+  .storm-dock { gap: 8px !important; flex-wrap: wrap !important; max-width: 1080px; justify-content: center; }
+  .storm-dock .pbtn.sm { font-size: 19px !important; padding: 11px 18px !important; border-radius: 16px !important; border-width: 3px !important; }
   .single-stage {
     border-radius: 24px; padding: 24px 26px; border: 4px solid rgba(255,255,255,0.85);
     display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px;
@@ -269,6 +279,7 @@
       <span class="hud-stat coin" id="hudCoins">🪙 0</span>
       <button type="button" class="hud-stat medal" id="hudBadges" onclick="openBadgesModal()" title="點我看成就與領獎金">🏅 0/5</button>
       <span class="hud-stat save-ok hidden" id="hudSave">💾</span>
+      <button type="button" class="icon-btn hidden" id="btnPause" onclick="togglePause()">⏸️ 暫停</button>
       <button type="button" class="icon-btn home hidden" id="btnHome" onclick="goLobby()">🏠 開始頁</button>
       <button type="button" class="icon-btn" id="btnSound">🔊</button>
       <button type="button" class="icon-btn" id="btnTeacher" title="教師與換人">👩‍🏫 換人</button>
@@ -315,6 +326,17 @@
 
       <!-- 4. 結算 / 寶箱 / 商店 / 成就彈窗 -->
       <div class="overlay dim hidden" id="ovPopup"></div>
+      <div class="overlay dim hidden" id="ovPause">
+        <div class="pause-card">
+          <div style="font-size:54px; line-height:1;">⏸️</div>
+          <h2>休息一下！</h2>
+          <p>有問題可以先舉手問老師，準備好再繼續玩！</p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="pbtn green" style="font-size:20px; padding:12px 28px;" onclick="togglePause(false)">▶ 繼續玩！</button>
+            <button type="button" class="pbtn orange" style="font-size:18px; padding:12px 22px;" onclick="togglePause(false); goLobby();">🏠 回開始頁</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -502,6 +524,8 @@ function updateHud() {
   document.getElementById("hudCoins").textContent = `🪙 ${state.coins}`;
   document.getElementById("hudBadges").textContent = `🏅 ${countBadges()}/5`;
   document.getElementById("btnHome").classList.toggle("hidden", state.mode==="welcome" || state.mode==="lobby");
+  const bp = document.getElementById("btnPause");
+  if (bp) bp.classList.toggle("hidden", state.mode === "welcome" || state.mode === "lobby");
 }
 
 /* =====================================================================
@@ -691,11 +715,11 @@ let gTD = null;
 function startTD() {
   state.mode = "td"; updateHud();
   const startPower = 115 + (state.decorsOwned.includes("stars") ? 30 : 0);
-  const startHp = 5 + (state.petEq === "uni" ? 2 : 0);
+  const startHp = 8 + (state.petEq === "uni" ? 2 : 0);
   gTD = {
     power: startPower, hp: startHp, maxHp: startHp,
     wave: 1, score: 0, kills: 0,
-    selTower: "parallel",
+    selTower: "parallel", confirmUpSlot: null, confirmUpT: 0,
     towers: [], // { slotId, type, lv, cd, jammed }
     enemies: [],
     shots: [],
@@ -741,15 +765,20 @@ function clickTD(x, y) {
           spawnText(sl.x, sl.y - 25, "✨ 清除不良導體！恢復通路 +15⚡", "#4ade80", 24);
           renderTDDock(); return;
         }
-        // 否則升級防禦塔（最高 Lv3）
+        // 否則升級防禦塔（最高 Lv3，第一次點先提示確認，避免誤點花電力！）
         const upCost = 55 * existing.lv;
-        if (existing.lv >= 3) { spawnText(sl.x, sl.y - 20, "已達最高 Lv3！", "#fde047", 20); return; }
-        if (g.power >= upCost) {
-          g.power -= upCost; existing.lv++; SFX.win();
-          spawnFx(sl.x, sl.y, "#facc15", 24);
-          spawnText(sl.x, sl.y - 24, `⬆️ 升級 Lv${existing.lv}！`, "#fde047", 25);
-          renderTDDock();
-        } else { SFX.bad(); spawnText(sl.x, sl.y - 20, `升級需要 ⚡${upCost}`, "#fca5a5", 20); }
+        if (existing.lv >= 3) { g.confirmUpSlot = null; spawnText(sl.x, sl.y - 20, "已達最高 Lv3！", "#fde047", 20); return; }
+        if (g.power < upCost) { g.confirmUpSlot = null; SFX.bad(); spawnText(sl.x, sl.y - 20, `升級需要 ⚡${upCost}`, "#fca5a5", 20); return; }
+        if (g.confirmUpSlot !== sl.id) {
+          g.confirmUpSlot = sl.id; g.confirmUpT = 240; SFX.pop(1);
+          spawnText(sl.x, sl.y - 28, `⬆️ 再點一次升級 Lv${existing.lv+1}（⚡${upCost}）`, "#fde047", 22);
+          return;
+        }
+        g.confirmUpSlot = null; g.confirmUpT = 0;
+        g.power -= upCost; existing.lv++; SFX.win();
+        spawnFx(sl.x, sl.y, "#facc15", 24);
+        spawnText(sl.x, sl.y - 24, `⬆️ 升級 Lv${existing.lv}！`, "#fde047", 25);
+        renderTDDock();
       } else {
         const spec = TD_TOWERS[g.selTower];
         if (g.power >= spec.cost) {
@@ -768,6 +797,7 @@ function clickTD(x, y) {
 function tickTD() {
   const g = gTD; if (!g || g.ended) return;
   if (g.msgT > 0) g.msgT--;
+  if (g.confirmUpT > 0) { g.confirmUpT--; if (g.confirmUpT <= 0) g.confirmUpSlot = null; }
   const dmgMult = (state.petEq==="dragon"?1.4 : state.petEq==="uni"?1.3 : state.petEq==="fox"?1.25 : 1);
   const rangeBonus = state.petEq === "hamster" ? 42 : 0;
 
@@ -798,7 +828,11 @@ function tickTD() {
       SFX.win(); spawnText(W/2, 260, `🎉 第 ${g.wave} 波守住！+${wavePts}分 +35⚡`, "#fde047", 34);
       renderTDDock();
     }
-    if (g.waveWait >= 90) {
+    if (g.waveWait < 300) {
+      g.msg = `☕ 準備時間：${Math.ceil((300 - g.waveWait) / 60)} 秒後進入第 ${g.wave + 1} 波（趁現在蓋塔！）`;
+      g.msgT = 5;
+    }
+    if (g.waveWait >= 300) {
       g.wave++; g.waveWait = 0; g.spawnLeft = 6 + g.wave * 2; g.spawnCd = 35;
       g.msg = g.wave % 3 === 0 ? `🚨 第 ${g.wave} 波：重裝斷路大魔王來襲！` : `⚡ 第 ${g.wave} 波怪獸出動！點已蓋的塔可升級！`;
       g.msgT = 130; renderTDDock();
@@ -981,9 +1015,13 @@ function drawTD() {
       } else {
         ctx.font = "36px sans-serif"; ctx.fillText(tw.jammed ? "🧽" : spec.icon, sl.x, sl.y - 2);
       }
-      ctx.font = "900 12.5px 'Microsoft JhengHei', sans-serif";
-      ctx.fillStyle = tw.jammed ? "#fecaca" : "#fde047";
-      ctx.fillText(tw.jammed ? "點我清斷路!" : `Lv${tw.lv} ${spec.icon}${tw.lv<3?' 升級':''}`, sl.x, sl.y + 44);
+      if (g.confirmUpSlot === sl.id) {
+        ctx.save(); ctx.strokeStyle = "#fde047"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(sl.x, sl.y - 6, 46 + Math.sin(animTick*0.25)*4, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+      }
+      ctx.font = "900 13px 'Microsoft JhengHei', sans-serif";
+      ctx.fillStyle = tw.jammed ? "#fecaca" : g.confirmUpSlot === sl.id ? "#4ade80" : "#fde047";
+      ctx.fillText(tw.jammed ? "點我清斷路!" : g.confirmUpSlot === sl.id ? `再點升級 ⚡${55*tw.lv}` : `Lv${tw.lv} ${spec.icon}`, sl.x, sl.y + 44);
     }
   }
 
@@ -1316,7 +1354,24 @@ function drawWhack() {
 /* =====================================================================
    【結算、雙倍寶箱、15件商店、可點擊成就獎金板與大廳】
    ===================================================================== */
-function hideAllOv() { ["ovWelcome","ovLobby","ovPlay","ovPopup"].forEach(id=>document.getElementById(id).classList.add("hidden")); }
+let gamePaused = false;
+function togglePause(force) {
+  if (state.mode === "welcome" || state.mode === "lobby") { gamePaused = false; return; }
+  gamePaused = (typeof force === "boolean") ? force : !gamePaused;
+  const ov = document.getElementById("ovPause");
+  const bp = document.getElementById("btnPause");
+  if (ov) ov.classList.toggle("hidden", !gamePaused);
+  if (bp) bp.textContent = gamePaused ? "▶ 繼續" : "⏸️ 暫停";
+}
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" || e.key === "p" || e.key === "P") {
+    if (state.mode !== "welcome" && state.mode !== "lobby") {
+      const pop = document.getElementById("ovPopup");
+      if (pop && pop.classList.contains("hidden")) togglePause();
+    }
+  }
+});
+function hideAllOv() { ["ovWelcome","ovLobby","ovPlay","ovPopup","ovPause"].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }); gamePaused = false; const bp = document.getElementById("btnPause"); if (bp) bp.textContent = "⏸️ 暫停"; }
 function showPlayHud(goal, timer, combo, dockHtml) {
   hideAllOv(); document.getElementById("ovPlay").classList.remove("hidden");
   document.getElementById("playGoal").textContent = goal;
@@ -1595,6 +1650,7 @@ function goLobby() {
 
 function launchGame(k) { SFX.pop(3); if (k==="td") startTD(); else if (k==="catch") startCatch(); else if (k==="storm") startStorm(); else startWhack(); }
 function handleCanvasClick(x, y) {
+  if (gamePaused) return;
   if (state.mode==="td" && gTD && !gTD.ended) clickTD(x, y);
   else if (state.mode==="whack" && gWhack && !gWhack.ended) clickWhack(x, y);
 }
@@ -1629,10 +1685,10 @@ function loop() {
   animTick++;
   ctx.save();
   if (shakeFrames > 0) { shakeFrames--; ctx.translate((Math.random()-0.5)*14, (Math.random()-0.5)*10); }
-  if (state.mode==="td") { tickTD(); drawTD(); }
-  else if (state.mode==="catch") { tickCatch(); drawCatch(); }
-  else if (state.mode==="storm") { tickStorm(); drawStorm(); }
-  else if (state.mode==="whack") { tickWhack(); drawWhack(); }
+  if (state.mode==="td") { if (!gamePaused) tickTD(); drawTD(); }
+  else if (state.mode==="catch") { if (!gamePaused) tickCatch(); drawCatch(); }
+  else if (state.mode==="storm") { if (!gamePaused) tickStorm(); drawStorm(); }
+  else if (state.mode==="whack") { if (!gamePaused) tickWhack(); drawWhack(); }
   else drawBgLobby();
 
   if (document.getElementById("shopPreviewCanvas")) drawShopPreview();

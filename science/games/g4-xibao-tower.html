@@ -267,7 +267,7 @@ h1.title{margin:0 0 2px;font-size:clamp(32px,6.5vw,50px);font-weight:900;letter-
       </div>
       <div class="btnRow">
         <button class="bigbtn blue" id="diffHelp">❓ 怎麼玩</button>
-        <button class="bigbtn gray" id="diffBack">🔄 換座號</button>
+        <button class="bigbtn gray" id="diffBack" style="display:none">🔄 換座號</button>
       </div>
     </div>
 
@@ -287,7 +287,7 @@ h1.title{margin:0 0 2px;font-size:clamp(32px,6.5vw,50px);font-weight:900;letter-
           <div class="ds">省錢但亮度分攤較暗<br>一顆潑濕，整串一起暗！</div></div>
         <div class="tutCard"><span class="ic">🔌</span>
           <div class="nm">電線</div><div class="cost">🪙 5</div>
-          <div class="ds">把電送到燈塔<br>按住拖拉，拉長長的！<br>多拉一條備援防剪線怪</div></div>
+          <div class="ds">把電送到燈塔<br>點起點再點終點，自動連電線！<br>（按住拖拉也可以喔！）</div></div>
       </div>
       <div class="tutSteps">
         <div class="tutStep">① 🔋<small>放電池</small></div>
@@ -616,14 +616,13 @@ function renderHud(){
   $("soundBtn").textContent=S.muted?"🔇":"🔊";
 }
 function renderPlayHud(){
-  $("waveNum").textContent=G.wave+(G.endless?" ∞":"");
+  $("waveNum").textContent=G.wave+(G.endless?" ∞":"/10");
   $("heartNum").textContent=Math.max(0,G.hearts);
   $("coinNum").textContent=G.coins;
   $("scoreNum").textContent=G.score;
   var wb=$("waveBtn");
   if(G.fighting){wb.textContent="⏩ 提早叫下一波 +🪙";wb.className="ctlbtn go fighting"}
-  else if(G.autoWaveT>0){wb.textContent="⏩ 提早開第 "+(G.wave+1)+" 波（"+Math.ceil(G.autoWaveT)+"秒）+🪙";wb.className="ctlbtn go"}
-  else{wb.textContent="▶️ 第 "+(G.wave+1)+" 波怪獸來了！";wb.className="ctlbtn go"}
+  else{wb.textContent="▶️ 準備好！開始第 "+(G.wave+1)+" 波";wb.className="ctlbtn go"}
   $("speedBtn").textContent="⏩×"+G.speed;
   $("pauseBtn").textContent=G.paused?"▶️":"⏸️";
   renderDock();
@@ -685,7 +684,7 @@ function startGame(diff){
   G={mode:"play",diff:diff,buildings:{},monsters:[],shots:[],
     wave:0,hearts:d.hearts,coins:d.coins,score:0,kills:0,spawnQueue:[],spawnT:0,autoWaveT:0,
     fighting:false,speed:1,paused:false,over:false,won:false,endless:false,
-    tool:"battery",selected:null,hover:null,shake:0,flash:0,bannerT:0,
+    tool:"battery",selected:null,wireStart:null,hover:null,shake:0,flash:0,bannerT:0,
     elapsed:0,combo:0,comboT:0};
   /* 教學引導第一步：自己放電池（起始金幣已含電池錢） */
   S.plays++;save();
@@ -742,7 +741,7 @@ function renderDock(){
   });
   dock.innerHTML=html;
   Array.prototype.forEach.call(dock.querySelectorAll("[data-tool]"),function(btn){
-    btn.onclick=function(){audio();G.tool=btn.getAttribute("data-tool");G.selected=null;renderDock()};
+    btn.onclick=function(){audio();G.tool=btn.getAttribute("data-tool");G.selected=null;G.wireStart=null;renderDock()};
   });
 }
 function upgradeTower(){
@@ -1006,15 +1005,15 @@ function updatePlay(dt){
       s.x+=dx/dd*s.speed*dt;s.y+=dy/dd*s.speed*dt;
     }
   }
-  /* 波次結束 */
+  /* 波次結束：手動按下一波，給孩子充裕時間整理電路！ */
   if(G.fighting&&!G.spawnQueue.length&&!G.monsters.length){
     G.fighting=false;
     var bonus=24+G.wave*4;
     G.coins+=bonus;G.score+=G.wave*40;
-    showBanner("🎉 守住了！+🪙"+bonus,1.4);
+    showBanner("🎉 第 "+G.wave+" 波守住了！+🪙"+bonus+"（蓋好再按下一波！）",1.8);
     confetti(55);sfx("win");
-    if(G.wave>=15&&!G.won&&!G.endless){gameOver(true);return}
-    G.autoWaveT=6;
+    if(G.wave>=10&&!G.won&&!G.endless){gameOver(true);return}
+    G.autoWaveT=0;
     renderPlayHud();
   }
   updateHint();
@@ -1370,15 +1369,15 @@ function drawPlay(g){
       s.x+=dx/dd*s.speed*dt;s.y+=dy/dd*s.speed*dt;
     }
   }
-  /* 波次結束 */
+  /* 波次結束：手動按下一波，給孩子充裕時間整理電路！ */
   if(G.fighting&&!G.spawnQueue.length&&!G.monsters.length){
     G.fighting=false;
     var bonus=24+G.wave*4;
     G.coins+=bonus;G.score+=G.wave*40;
-    showBanner("🎉 守住了！+🪙"+bonus,1.4);
+    showBanner("🎉 第 "+G.wave+" 波守住了！+🪙"+bonus+"（蓋好再按下一波！）",1.8);
     confetti(55);sfx("win");
-    if(G.wave>=15&&!G.won&&!G.endless){gameOver(true);return}
-    G.autoWaveT=6;
+    if(G.wave>=10&&!G.won&&!G.endless){gameOver(true);return}
+    G.autoWaveT=0;
     renderPlayHud();
   }
   updateHint();
@@ -1661,6 +1660,25 @@ function drawPlay(g){
       rr(p.x-cell/2+3,p.y-cell/2+3,cell-6,cell-6,13);ctx.stroke();ctx.restore();
     }
   });
+  /* 免拖曳拉電線：顯示起點亮圈與虛線預覽路徑 */
+  if(G.tool==="wire"&&G.wireStart){
+    var wsP=px(G.wireStart.c+.5,G.wireStart.r+.5);
+    ctx.save();
+    ctx.strokeStyle="#22d3ee";ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(wsP.x,wsP.y,cell*.46+Math.sin(ambT*8)*3,0,7);ctx.stroke();
+    text("⚡ 起點！點終點自動連",wsP.x,wsP.y-cell*.62,Math.max(14,cell*.28),"#67e8f9");
+    if(G.hover&&(G.hover.c!==G.wireStart.c||G.hover.r!==G.wireStart.r)){
+      var preview=wirePathCells(G.wireStart.c,G.wireStart.r,G.hover.c,G.hover.r);
+      ctx.strokeStyle="rgba(34,211,238,0.85)";ctx.lineWidth=7;ctx.setLineDash([10,8]);ctx.lineCap="round";ctx.lineJoin="round";
+      ctx.beginPath();
+      preview.forEach(function(pt,idx){
+        var pp=px(pt.c+.5,pt.r+.5);
+        if(idx===0)ctx.moveTo(pp.x,pp.y);else ctx.lineTo(pp.x,pp.y);
+      });
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   /* 教學箭頭：指著下一步該點的格子 */
   var gc=guideCell();
   if(gc){
@@ -1708,7 +1726,29 @@ function drawPlay(g){
     text("🔥 連殺 ×"+G.combo,W/2,44,30,"#fb923c");
 }
 
-/* ---------- 輸入 ---------- */
+/* ---------- 輸入（支援「點起點 → 點終點」免拖曳自動拉電線，同時相容拖曳！） ---------- */
+function wirePathCells(c1,r1,c2,r2){
+  var pts=[{c:c1,r:r1}],c=c1,r=r1;
+  while(c!==c2){c+=c2>c?1:-1;pts.push({c:c,r:r})}
+  while(r!==r2){r+=r2>r?1:-1;pts.push({c:c,r:r})}
+  return pts;
+}
+function autoConnectWire(c1,r1,c2,r2){
+  var path=wirePathCells(c1,r1,c2,r2),placed=0,lack=false;
+  for(var i=0;i<path.length;i++){
+    var pt=path[i],k=key(pt.c,pt.r);
+    if(G.buildings[k])continue;
+    if(G.coins<5){lack=true;break}
+    tryBuild(pt.c,pt.r,true);
+    placed++;
+  }
+  if(placed>0){
+    sfx("build");
+    var ep=px(c2+.5,r2+.5);
+    floater("⚡ 自動連好 "+placed+" 格電線！",ep.x,ep.y-36,"#4ade80",28);
+  }
+  if(lack)toast("🪙 金幣用完，剩下電線打完怪獸再補！");
+}
 function canvasCell(ev){
   var r=cv.getBoundingClientRect(),g=geom();
   var x=ev.clientX-r.left,y=ev.clientY-r.top;
@@ -1716,13 +1756,15 @@ function canvasCell(ev){
   if(c<0||rr2<0||c>=COLS||rr2>=ROWS)return null;
   return {c:c,r:rr2};
 }
-var draggingWire=false;
+var draggingWire=false,dragMoved=false;
 cv.addEventListener("pointermove",function(ev){
   if(G.mode!=="play")return;
   G.hover=canvasCell(ev);
-  /* 按住拖拉，一次把電線拉長長的 */
-  if(draggingWire&&G.hover&&!G.over&&!G.paused)
+  /* 按住拖拉也依然相容 */
+  if(draggingWire&&G.hover&&!G.over&&!G.paused){
+    if(!G.wireStart||G.hover.c!==G.wireStart.c||G.hover.r!==G.wireStart.r)dragMoved=true;
     tryBuild(G.hover.c,G.hover.r,true);
+  }
 });
 cv.addEventListener("pointerdown",function(ev){
   audio();
@@ -1730,24 +1772,43 @@ cv.addEventListener("pointerdown",function(ev){
   var cell=canvasCell(ev);
   if(!cell)return;
   G.hover=cell;
-  draggingWire=(G.tool==="wire"&&!G.buildings[key(cell.c,cell.r)]);
+  if(G.tool==="wire"){
+    var ex=G.buildings[key(cell.c,cell.r)];
+    if(ex&&ex.type==="wire"&&ex.broken){G.wireStart=null;tryBuild(cell.c,cell.r);return}
+    if(!G.wireStart){
+      G.wireStart={c:cell.c,r:cell.r};
+      dragMoved=false;
+      draggingWire=!ex;
+      if(!ex)tryBuild(cell.c,cell.r,false);
+      else sfx("build");
+      toast("🔌 已選起點！再點一下目標格子（或燈塔／電池）自動連電線！");
+    }else if(G.wireStart.c===cell.c&&G.wireStart.r===cell.r){
+      G.wireStart=null;
+    }else{
+      autoConnectWire(G.wireStart.c,G.wireStart.r,cell.c,cell.r);
+      G.wireStart=null;
+      draggingWire=false;
+    }
+    return;
+  }
+  draggingWire=false;
   tryBuild(cell.c,cell.r);
 });
 ["pointerup","pointercancel","pointerleave"].forEach(function(name){
-  cv.addEventListener(name,function(){draggingWire=false});
+  cv.addEventListener(name,function(){if(dragMoved)G.wireStart=null;draggingWire=false;dragMoved=false});
 });
 document.addEventListener("keydown",function(ev){
   if(G.mode!=="play")return;
   var n=parseInt(ev.key,10);
-  if(n>=1&&n<=TOOLS.length){G.tool=TOOLS[n-1].id;G.selected=null;renderDock()}
+  if(n>=1&&n<=TOOLS.length){G.tool=TOOLS[n-1].id;G.selected=null;G.wireStart=null;renderDock()}
   else if(ev.key===" "){ev.preventDefault();startWave(G.fighting)}
-  else if(ev.key==="Escape"){G.selected=null;renderDock()}
+  else if(ev.key==="Escape"){G.selected=null;G.wireStart=null;renderDock()}
 });
 
 /* ---------- 按鈕 ---------- */
 $("waveBtn").onclick=function(){audio();startWave(G.fighting||G.autoWaveT>0)};
 $("speedBtn").onclick=function(){
-  G.speed=G.speed===1?2:G.speed===2?3:1;renderPlayHud();
+  G.speed=G.speed===1?2:1;renderPlayHud();
   toast("⏩ 速度 ×"+G.speed);
 };
 $("pauseBtn").onclick=function(){
