@@ -320,73 +320,46 @@
       </div>
     </div>
 
-    <!-- 2. 大圖卡視覺教學畫面（零壓力秒懂！） -->
+    <!-- 2. 大圖卡視覺教學畫面（3 步驟極簡看懂！） -->
     <div class="overlay" id="tutScreen">
-      <div class="ov-title">❓ 3 秒看懂電力塔防！</div>
-      <div class="ov-sub">👾 黑暗怪獸要衝進電力城堡，接通電路讓燈塔發光守住它！</div>
-      <div class="tut-grid">
+      <div class="ov-title">❓ 3 步驟守住電力城堡！</div>
+      <div class="ov-sub">不用背公式，照著 3 步就能亮燈打怪獸！</div>
+      <div class="tut-grid" style="grid-template-columns:repeat(3,1fr);max-width:780px;">
         <div class="tut-card">
           <span class="ic">🔋</span>
-          <div class="nm">電池站</div>
-          <div class="cost">🪙 60</div>
-          <div class="ds">電的源頭！<br><b>2 顆相鄰＝電池串聯</b><br>火力與亮度直接暴衝！</div>
+          <div class="nm">① 放電池</div>
+          <div class="ds" style="font-size:15px;">點草地放電池！<br><b>2 顆相鄰更亮！</b></div>
         </div>
         <div class="tut-card">
           <span class="ic">💡</span>
-          <div class="nm">並聯燈泡塔</div>
-          <div class="cost">🪙 55</div>
-          <div class="ds">超亮、射程大！<br><b>一顆被潑濕，其他照樣亮！</b></div>
-        </div>
-        <div class="tut-card">
-          <span class="ic">⛓️</span>
-          <div class="nm">便宜串聯燈</div>
-          <div class="cost">🪙 35</div>
-          <div class="ds">前期超省錢！<br>但<b>一顆被潑濕，整串一起暗！</b></div>
-        </div>
-        <div class="tut-card">
-          <span class="ic">🌀</span>
-          <div class="nm">小馬達風扇</div>
-          <div class="cost">🪙 75</div>
-          <div class="ds">通電旋轉吹狂風<br><b>把怪獸吹慢減速！</b></div>
+          <div class="nm">② 蓋燈塔</div>
+          <div class="ds" style="font-size:15px;">蓋在道路旁邊<br><b>並聯塔最穩最亮！</b></div>
         </div>
         <div class="tut-card">
           <span class="ic">🔌</span>
-          <div class="nm">銅導線</div>
-          <div class="cost">🪙 5</div>
-          <div class="ds"><b>按住拖曳拉長線</b><br>可跨路！多拉一條備援防剪線！</div>
+          <div class="nm">③ 點兩下連電線</div>
+          <div class="ds" style="font-size:15px;"><b>點起點再點終點</b><br>自動拉線繞過木頭！</div>
         </div>
       </div>
-      <div class="tut-steps">
-        <div class="tut-step">① 🔋<small>放電池（2顆相鄰更強！）</small></div>
-        <span style="font-size:22px;color:#fde047;">➜</span>
-        <div class="tut-step">② 💡<small>蓋燈塔／小馬達</small></div>
-        <span style="font-size:22px;color:#fde047;">➜</span>
-        <div class="tut-step">③ 🔌<small>拖拉電線接成通路</small></div>
-        <span style="font-size:22px;color:#fde047;">➜</span>
-        <div class="tut-step">④ 🪵 / 🪙<small>繞開絕緣木塊・善用導體銅幣</small></div>
-      </div>
-      <div class="btn-row">
-        <button class="big-btn green" id="tutStartBtn">▶️ 我懂了，選地圖開戰！</button>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="big-btn green" id="tutStartBtn">▶️ 我懂了，開戰！</button>
         <button class="big-btn gray" id="tutSkipBtn">⏭️ 跳過</button>
       </div>
     </div>
 
-    <!-- 3. 選地圖與難度畫面 -->
+    <!-- 3. 選地圖與難度畫面（課堂鎖定陽光彎道簡單地圖） -->
     <div class="overlay" id="diffScreen">
-      <div class="ov-title">⚡ 選擇戰場與難度！</div>
-      <div class="ov-sub">秘訣：2 顆 🔋 排在一起＝「電池串聯超頻」；多拉一條 🔌 備援線不怕 ✂️ 剪線怪！</div>
+      <div class="ov-title">⚡ 閃電守衛隊：電力塔防</div>
+      <div class="ov-sub">🔌 選電線後「點起點 → 點終點」自動拉線！第 5 波解鎖 🌀 小馬達風扇！</div>
 
       <div class="map-row" id="mapRow"></div>
 
       <div class="diff-row">
         <button class="diff-btn easy" data-diff="easy">
-          <span class="big">🐢</span><div class="nm">簡單</div><div class="ds">❤️×20　🪙 380 開局</div>
+          <span class="big">🐢</span><div class="nm">簡單（推薦）</div><div class="ds">❤️×20　🪙 380 開局</div>
         </button>
         <button class="diff-btn normal" data-diff="normal">
           <span class="big">🐰</span><div class="nm">普通</div><div class="ds">❤️×12　🪙 320 標準</div>
-        </button>
-        <button class="diff-btn hard" data-diff="hard">
-          <span class="big">🔥</span><div class="nm">困難</div><div class="ds">❤️×7　怪獸超兇猛</div>
         </button>
       </div>
 
@@ -867,41 +840,36 @@
   function showDiffScreen() {
     G.mode = 'diff';
     hideAllScreens();
+    selectedMapId = 'meadow';
+    initMapData('meadow');
     const mRow = document.getElementById('mapRow');
     mRow.innerHTML = '';
-    MAPS.forEach(m => {
-      const card = document.createElement('div');
-      card.className = 'map-card' + (selectedMapId === m.id ? ' sel' : '');
-      card.innerHTML = `<div style="font-size:17px;font-weight:900;color:#fff;">${m.name}</div>
-        <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">${m.desc}</div>`;
-      card.onclick = () => { selectedMapId = m.id; initMapData(selectedMapId); showDiffScreen(); };
-      mRow.appendChild(card);
-    });
+    const m = MAPS[0];
+    const card = document.createElement('div');
+    card.className = 'map-card sel';
+    card.style.maxWidth = '360px';
+    card.innerHTML = `<div style="font-size:18px;font-weight:900;color:#fff;">${m.name}（課堂推薦地圖）</div>
+      <div style="font-size:13px;color:#cbd5e1;margin-top:4px;">${m.desc}</div>`;
+    mRow.appendChild(card);
 
     const aRow = document.getElementById('achRow');
     aRow.innerHTML = '';
-    ACHS.forEach(a => {
-      const ok = a.check(S);
-      const sp = document.createElement('span');
-      sp.className = 'ach-pill' + (ok ? ' done' : '');
-      sp.textContent = `${a.icon} ${a.name}${ok ? ' ✓' : ''}`;
-      aRow.appendChild(sp);
-    });
 
     document.getElementById('diffScreen').classList.add('show');
     renderTopBar();
   }
 
   function startGame(diff) {
+    selectedMapId = 'meadow';
     initMapData(selectedMapId);
-    const d = DIFFS[diff] || DIFFS.normal;
+    const d = DIFFS[diff] || DIFFS.easy;
     G = {
       mode: 'play', mapId: selectedMapId, diff,
       buildings: {}, monsters: [], shots: [], particles: [], floats: [],
       wave: 0, hearts: d.hearts, coins: d.coins, score: 0, kills: 0,
       spawnQueue: [], spawnT: 0, fighting: false, nextWaveCd: 0,
       speed: 1, paused: false, over: false, won: false, endless: false,
-      tool: 'battery', selected: null, hover: null,
+      tool: 'battery', selected: null, wireStart: null, hover: null,
       shake: 0, bannerT: 0, elapsed: 0, combo: 0, comboT: 0
     };
     S.plays++;
@@ -924,7 +892,7 @@
   }
 
   function renderPlayHud() {
-    document.getElementById('waveNum').textContent = G.wave + (G.endless ? ' ∞' : '/15');
+    document.getElementById('waveNum').textContent = G.wave + (G.endless ? ' ∞' : '/10');
     document.getElementById('heartNum').textContent = Math.max(0, G.hearts);
     document.getElementById('coinNum').textContent = G.coins;
     document.getElementById('scoreNum').textContent = G.score;
@@ -932,11 +900,8 @@
     if (G.fighting) {
       wb.textContent = '⏩ 提早叫下一波 +🪙';
       wb.className = 'ctl-btn go fighting';
-    } else if (G.wave > 0 && G.nextWaveCd > 0) {
-      wb.textContent = `⏱️ ${Math.ceil(G.nextWaveCd)}秒自動第 ${G.wave + 1} 波 (+🪙)`;
-      wb.className = 'ctl-btn go fighting';
     } else {
-      wb.textContent = `▶️ 開始第 ${G.wave + 1} 波（之後自動連波）`;
+      wb.textContent = `▶️ 準備好！開始第 ${G.wave + 1} 波`;
       wb.className = 'ctl-btn go';
     }
     document.getElementById('speedBtn').textContent = `⏩×${G.speed}`;
@@ -1019,11 +984,13 @@
     }
 
     TOOLS.forEach((t, idx) => {
+      const lockedMotor = (t.id === 'motor' && G.wave < 5);
       const btn = document.createElement('button');
-      btn.className = 'tool-btn' + (G.tool === t.id ? ' sel' : '') + (G.coins < t.cost ? ' cant' : '');
-      btn.title = t.ds;
-      btn.innerHTML = `<span class="ktag">${idx + 1}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="cost">🪙 ${t.cost}</span>`;
-      btn.onclick = () => { G.tool = t.id; G.selected = null; renderDock(); };
+      btn.className = 'tool-btn' + (G.tool === t.id ? ' sel' : '') + (lockedMotor || G.coins < t.cost ? ' cant' : '');
+      btn.title = lockedMotor ? '第 5 波解鎖小馬達風扇！' : t.ds;
+      btn.disabled = lockedMotor;
+      btn.innerHTML = `<span class="ktag">${idx + 1}</span><span class="ic">${lockedMotor ? '🔒' : t.icon}</span><span class="nm">${t.name}</span><span class="cost">${lockedMotor ? '第5波解鎖' : '🪙 ' + t.cost}</span>`;
+      btn.onclick = () => { if (lockedMotor) return; G.tool = t.id; G.selected = null; G.wireStart = null; renderDock(); };
       dock.appendChild(btn);
     });
   }
@@ -1130,7 +1097,8 @@
       G.coins += bonus;
       toast(`⏩ 提早迎戰獎勵 +🪙${bonus}！`);
     }
-    if (G.wave % 5 === 0) { showBanner('👹 暗黑電力大魔王來了！', 1.6); sfx('boss'); }
+    if (G.wave === 5) { showBanner('🌀 解鎖小馬達風扇！👹 暗黑大魔王來了！', 2.0); sfx('boss'); }
+    else if (G.wave % 5 === 0) { showBanner('👹 暗黑電力大魔王來了！', 1.6); sfx('boss'); }
     else if (G.wave === 4) { showBanner('💧 濕手怪出沒！串聯燈會全暗，快用並聯！', 1.8); sfx('horn'); }
     else if (G.wave === 6) { showBanner('✂️ 剪線怪出沒！多拉一條備援電線！', 1.8); sfx('horn'); }
     else { showBanner(`🌊 第 ${G.wave} 波進攻！`, 1.15); sfx('horn'); }
@@ -1157,11 +1125,11 @@
     G.shake = Math.max(0, G.shake - dt);
     if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
 
-    // 出怪
+    // 出怪（放寬後期間隔，不讓中年級被怪海淹沒）
     if (G.spawnQueue.length) {
       G.spawnT -= dt;
       if (G.spawnT <= 0) {
-        G.spawnT = clamp(0.92 - G.wave * 0.03, 0.36, 0.92);
+        G.spawnT = clamp(1.05 - G.wave * 0.025, 0.62, 1.05);
         spawnMonster(G.spawnQueue.shift());
       }
     }
@@ -1314,26 +1282,16 @@
       }
     }
 
-    // 波次結算 → 自動倒數進入下一波（一波接一波，隨時可按 ⏸️ 暫停！）
+    // 波次結算 → 改為手動開波（第 10 波過關！）
     if (G.fighting && !G.spawnQueue.length && !G.monsters.length) {
       G.fighting = false;
       const bonus = 26 + G.wave * 4;
       G.coins += bonus; G.score += G.wave * 45;
-      showBanner(`🎉 第 ${G.wave} 波守住了！+🪙${bonus}`, 1.2);
+      showBanner(`🎉 第 ${G.wave} 波守住了！+🪙${bonus}（蓋好再按下一波！）`, 1.7);
       sfx('win');
-      if (G.wave >= 15 && !G.won && !G.endless) { endMatch(true); return; }
-      G.nextWaveCd = 2.6;
+      if (G.wave >= 10 && !G.won && !G.endless) { endMatch(true); return; }
+      G.nextWaveCd = 0;
       renderPlayHud();
-    } else if (!G.fighting && G.wave > 0 && G.nextWaveCd > 0) {
-      const prevSec = Math.ceil(G.nextWaveCd);
-      G.nextWaveCd -= dt;
-      if (G.nextWaveCd <= 0) {
-        G.nextWaveCd = 0;
-        startWave(false);
-        return;
-      } else if (Math.ceil(G.nextWaveCd) !== prevSec) {
-        document.getElementById('waveBtn').textContent = `⏱️ ${Math.ceil(G.nextWaveCd)}秒自動第 ${G.wave + 1} 波 (+🪙)`;
-      }
     }
 
     updateHint();
@@ -1621,6 +1579,32 @@
         ctx.fillText('💥', cx, cy);
       }
     });
+
+    // 免拖曳點選拉電線：起點亮圈＋自動繞木頭虛線預覽
+    if (G.tool === 'wire' && G.wireStart) {
+      const sx = g.ox + (G.wireStart.c + 0.5) * cell, sy = g.oy + (G.wireStart.r + 0.5) * cell;
+      ctx.save();
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.arc(sx, sy, cell * 0.44 + Math.sin(animT * 8) * 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = `900 ${Math.max(13, Math.floor(cell * 0.25))}px "Microsoft JhengHei",sans-serif`;
+      ctx.textAlign = 'center'; ctx.fillStyle = '#67e8f9';
+      ctx.fillText('⚡ 起點！點終點自動連', sx, sy - cell * 0.56);
+      if (G.hover && (G.hover.c !== G.wireStart.c || G.hover.r !== G.wireStart.r)
+          && G.hover.c >= 0 && G.hover.c < COLS && G.hover.r >= 0 && G.hover.r < ROWS) {
+        const preview = findWirePath(G.wireStart.c, G.wireStart.r, G.hover.c, G.hover.r);
+        if (preview && preview.length > 1) {
+          ctx.strokeStyle = 'rgba(34,211,238,0.88)'; ctx.lineWidth = 6; ctx.setLineDash([9, 7]);
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath();
+          preview.forEach((pt, idx) => {
+            const px2 = g.ox + (pt.c + 0.5) * cell, py2 = g.oy + (pt.r + 0.5) * cell;
+            if (idx === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+          });
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
   }
 
   function drawBuilding(b, k, g, cell) {
@@ -1798,9 +1782,59 @@
   }
 
   /* ============================================================================
-     10. 滑鼠拖曳拉線（超級順手！）＋ 鍵盤快捷鍵 ＋ 教師後台
+     10. 「點起點 → 點終點」免拖曳自動拉線（自動繞開絕緣木頭！）＋ 拖曳相容
      ============================================================================ */
-  let draggingWire = false;
+  function findWirePath(c1, r1, c2, r2) {
+    const startK = key(c1, r1), endK = key(c2, r2);
+    const q = [{ c: c1, r: r1 }], prev = { [startK]: null };
+    while (q.length) {
+      const cur = q.shift();
+      if (cur.c === c2 && cur.r === r2) {
+        const out = [];
+        let ck = endK;
+        while (ck) {
+          const [cc, rr] = ck.split(',').map(Number);
+          out.unshift({ c: cc, r: rr });
+          ck = prev[ck];
+        }
+        return out;
+      }
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nc = cur.c + dc, nr = cur.r + dr, nk = key(nc, nr);
+        if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
+        if (nk in prev) continue;
+        if (INSUL_MAP[nk] && nk !== endK) continue;
+        prev[nk] = key(cur.c, cur.r);
+        q.push({ c: nc, r: nr });
+      }
+    }
+    return null;
+  }
+
+  function autoConnectWire(c1, r1, c2, r2) {
+    const path = findWirePath(c1, r1, c2, r2);
+    if (!path) {
+      toast('🪵 被絕緣木塊擋住了，請分兩段繞開喔！');
+      sfx('wrong');
+      return;
+    }
+    let placed = 0, lack = false;
+    for (const pt of path) {
+      const k = key(pt.c, pt.r);
+      if (G.buildings[k] || INSUL_MAP[k]) continue;
+      if (G.coins < 5) { lack = true; break; }
+      tryBuild(pt.c, pt.r, true);
+      placed++;
+    }
+    if (placed > 0) {
+      sfx('build');
+      const ep = px(c2 + 0.5, r2 + 0.5);
+      floater(`⚡ 自動連好 ${placed} 格電線！`, ep.x, ep.y - 30, '#4ade80', 22);
+    }
+    if (lack) toast('🪙 金幣用完囉，打完怪獸再繼續連！');
+  }
+
+  let draggingWire = false, dragMoved = false;
   function cellAtPointer(ev) {
     const rect = cv.getBoundingClientRect();
     const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
@@ -1809,29 +1843,51 @@
   }
 
   cv.addEventListener('pointerdown', ev => {
-    if (G.mode !== 'play' || G.over) return;
+    if (G.mode !== 'play' || G.over || G.paused) return;
     const { c, r } = cellAtPointer(ev);
-    if (G.tool === 'wire' && !G.buildings[key(c, r)]) {
-      draggingWire = true;
-      tryBuild(c, r, false);
-    } else {
-      tryBuild(c, r, false);
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+    if (G.tool === 'wire') {
+      const ex = G.buildings[key(c, r)];
+      if (ex && ex.type === 'wire' && ex.broken) { G.wireStart = null; tryBuild(c, r, false); return; }
+      if (INSUL_MAP[key(c, r)]) { tryBuild(c, r, false); return; }
+      if (!G.wireStart) {
+        G.wireStart = { c, r };
+        dragMoved = false;
+        draggingWire = !ex;
+        if (!ex) tryBuild(c, r, false);
+        else sfx('build');
+        toast('🔌 已選起點！再點一下終點（或燈塔／電池）自動拉電線！');
+      } else if (G.wireStart.c === c && G.wireStart.r === r) {
+        G.wireStart = null;
+      } else {
+        autoConnectWire(G.wireStart.c, G.wireStart.r, c, r);
+        G.wireStart = null;
+        draggingWire = false;
+      }
+      return;
     }
+    draggingWire = false;
+    tryBuild(c, r, false);
   });
   cv.addEventListener('pointermove', ev => {
     if (G.mode !== 'play') return;
     const pos = cellAtPointer(ev);
     G.hover = pos;
-    if (draggingWire && G.tool === 'wire') tryBuild(pos.c, pos.r, true);
+    if (draggingWire && G.tool === 'wire') {
+      if (!G.wireStart || pos.c !== G.wireStart.c || pos.r !== G.wireStart.r) dragMoved = true;
+      tryBuild(pos.c, pos.r, true);
+    }
   });
-  window.addEventListener('pointerup', () => { draggingWire = false; });
+  window.addEventListener('pointerup', () => { if (dragMoved) G.wireStart = null; draggingWire = false; dragMoved = false; });
 
   window.addEventListener('keydown', e => {
     if (G.mode !== 'play' || G.over) return;
     if (e.key >= '1' && e.key <= '5') {
-      G.tool = TOOLS[Number(e.key) - 1].id; G.selected = null; renderDock();
+      const tid = TOOLS[Number(e.key) - 1].id;
+      if (tid === 'motor' && G.wave < 5) { toast('🔒 小馬達第 5 波才會解鎖喔！'); return; }
+      G.tool = tid; G.selected = null; G.wireStart = null; renderDock();
     } else if (e.code === 'Escape') {
-      G.selected = null; renderDock();
+      G.selected = null; G.wireStart = null; renderDock();
     } else if (e.code === 'Space') {
       e.preventDefault();
       if (!G.fighting) startWave(false);
@@ -1841,7 +1897,7 @@
   // 按鈕綁定
   document.getElementById('waveBtn').onclick = () => startWave(G.fighting || G.nextWaveCd > 0);
   document.getElementById('speedBtn').onclick = () => {
-    G.speed = G.speed === 1 ? 2 : (G.speed === 2 ? 3 : 1);
+    G.speed = G.speed === 1 ? 2 : 1;
     renderPlayHud();
   };
   document.getElementById('pauseBtn').onclick = () => {
