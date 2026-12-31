@@ -233,7 +233,17 @@
   th { background: #f1f5f9; font-weight: 900; }
 
   .app-shell { height: 100dvh !important; }
-  #hudSeat, #btnTeacher, #ovWelcome, #teacherModal { display: none !important; }
+  #hudSeat, #btnTeacher, #ovWelcome, #teacherModal, #hudBadges, #hudCoins, .badge-strip, .lobby-bottom, .hero-showcase button[onclick*="openShop"], .single-stage button[onclick*="openShop"], #ovPopup button[onclick*="openDoubleChest"] { display: none !important; }
+  .hero-showcase > div:last-child { display: none !important; }
+  #btnPause { background: linear-gradient(180deg,#fde047,#f59e0b) !important; color: #111827 !important; border: 3px solid #111827 !important; box-shadow: 0 3px 0 #111827 !important; font-weight: 900 !important; }
+  #ovPause { z-index: 45; }
+  .pause-card { background: #fff; border: 5px solid #111827; border-radius: 26px; padding: 26px 32px; max-width: 440px; width: 92%; text-align: center; box-shadow: 0 10px 0 #111827, 0 22px 48px rgba(0,0,0,0.45); }
+  .pause-card h2 { margin: 8px 0 6px; font-size: 30px; font-weight: 900; color: #0f172a; }
+  .pause-card p { margin: 0 0 18px; font-size: 16px; font-weight: 800; color: #475569; }
+  @keyframes flashRing { 0%,100% { box-shadow: inset 0 0 0 0 rgba(250,204,21,0); } 50% { box-shadow: inset 0 0 0 12px rgba(250,204,21,0.95); } }
+  .goal-flash { animation: flashRing 0.4s ease-in-out 4; }
+  .storm-dock { gap: 8px !important; flex-wrap: wrap !important; max-width: 1080px; justify-content: center; }
+  .storm-dock .pbtn.sm { font-size: 19px !important; padding: 11px 18px !important; border-radius: 16px !important; border-width: 3px !important; }
   .single-stage {
     border-radius: 24px; padding: 24px 26px; border: 4px solid rgba(255,255,255,0.85);
     display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px;
@@ -372,6 +382,7 @@
       <span class="hud-stat coin" id="hudCoins">🪙 0</span>
       <button type="button" class="hud-stat medal" id="hudBadges" onclick="openBadgesModal()" title="點我看成就與領獎金">🏅 0/5</button>
       <span class="hud-stat save-ok hidden" id="hudSave">💾</span>
+      <button type="button" class="icon-btn hidden" id="btnPause" onclick="togglePause()">⏸️ 暫停</button>
       <button type="button" class="icon-btn home hidden" id="btnHome" onclick="goLobby()">🏠 開始頁</button>
       <button type="button" class="icon-btn" id="btnSound">🔊</button>
       <button type="button" class="icon-btn" id="btnTeacher" title="教師與換人">👩‍🏫 換人</button>
@@ -418,6 +429,17 @@
 
       <!-- 4. 結算 / 雙倍金幣寶箱 / 16件造型裝潢商店 -->
       <div class="overlay dim hidden" id="ovPopup"></div>
+      <div class="overlay dim hidden" id="ovPause">
+        <div class="pause-card">
+          <div style="font-size:54px; line-height:1;">⏸️</div>
+          <h2>休息一下！</h2>
+          <p>有問題可以先舉手問老師，準備好再繼續玩！</p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="pbtn green" style="font-size:20px; padding:12px 28px;" onclick="togglePause(false)">▶ 繼續玩！</button>
+            <button type="button" class="pbtn orange" style="font-size:18px; padding:12px 22px;" onclick="togglePause(false); goLobby();">🏠 回開始頁</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -626,6 +648,8 @@ function updateHud() {
   document.getElementById("hudCoins").textContent = `🪙 ${state.coins}`;
   document.getElementById("hudBadges").textContent = `🏅 ${countBadges()}/5`;
   document.getElementById("btnHome").classList.toggle("hidden", state.mode === "welcome" || state.mode === "lobby");
+  const bp = document.getElementById("btnPause");
+  if (bp) bp.classList.toggle("hidden", state.mode === "welcome" || state.mode === "lobby");
 }
 
 /* =====================================================================
@@ -957,14 +981,14 @@ function drawCatch() {
 let gSalt = null;
 function startSalt() {
   state.mode = "salt"; updateHud();
-  gSalt = { saltInPot: 2, dissolvedTotal: 0, score: 0, heat: state.petEq==="fox"?65:35, water: 55, swirl: 0, frames: getRoundSeconds()*60, dropCd: 55, eventCd: 210, taunt: state.petEq==="fox"?"🦊 小火狐幫你保溫中！打爆鹽山！":"😎 來啊！看你撐不撐得住我的鹽塊雨！", tauntT: 120, drops: [], ended: false };
+  gSalt = { saltInPot: 2, dissolvedTotal: 0, score: 0, heat: state.petEq==="fox"?65:35, water: 55, swirl: 0, frames: getRoundSeconds()*60, dropCd: 55, eventCd: 340, taunt: state.petEq==="fox"?"🦊 小火狐幫你保溫中！打爆鹽山！":"😎 來啊！看你撐不撐得住我的鹽塊雨！", tauntT: 120, drops: [], ended: false };
   renderSaltHud();
 }
 function saltMaxCap() { return Math.round(3 + (gSalt.heat/100)*6 + (gSalt.water/100)*6); }
 function renderSaltHud() {
   const g = gSalt; if (!g) return;
   const pile = Math.max(0, g.saltInPot - saltMaxCap());
-  showPlayHud(`🏆 ${g.score} 分`, `⏳ ${Math.ceil(g.frames/60)}s`, pile > 0 ? `⚠️ 鹽山 ${pile.toFixed(1)}/6` : "✨ 溶解順暢", `
+  showPlayHud(`🏆 ${g.score} 分`, `⏳ ${Math.ceil(g.frames/60)}s`, pile > 0 ? `⚠️ 鹽山 ${pile.toFixed(1)}/9` : "✨ 溶解順暢", `
     <button type="button" class="pbtn sm blue" onclick="actSaltStir()">🌀 狂攪拌加速！</button>
     <button type="button" class="dock-btn ${g.heat>=60?'hot':''} ${g.heat<45?'glow':''}" onclick="actSaltHeat()">🔥 加熱 (${Math.round(g.heat)}°C)</button>
     <button type="button" class="dock-btn ${g.water>=65?'water':''} ${g.water<50?'glow':''}" onclick="actSaltWater()">🫗 補水 (${Math.round(g.water)}mL)</button>
@@ -972,34 +996,34 @@ function renderSaltHud() {
   `);
 }
 function actSaltStir() {
-  const g = gSalt; if (!g || g.ended) return;
+  const g = gSalt; if (!g || g.ended || gamePaused) return;
   g.swirl = 24; SFX.swirl();
   if (g.saltInPot > saltMaxCap()) { shakeFrames = 6; g.taunt = "😎 哈哈！攪拌只加速，不能溶更多！快開火補水！"; g.tauntT = 90; }
   else if (g.saltInPot > 0) { const pts = Math.round(18 * getScoreMult()); g.saltInPot = Math.max(0, g.saltInPot - 1.5); g.dissolvedTotal += 2; g.score += pts; spawnFx(W/2,390,"#38bdf8",16); spawnText(W/2,290,`🌀 加速融光 +${pts}！`,"#4ade80",26); document.getElementById("playGoal").textContent = `🏆 ${g.score} 分`; }
 }
-function actSaltHeat() { const g=gSalt; if(!g||g.ended)return; g.heat=Math.min(95,g.heat+28); SFX.fire(); spawnFx(W/2,520,"#f97316",20); if(g.saltInPot<=saltMaxCap()){g.score+=Math.round(12*getScoreMult());g.taunt="😱 熱水讓鹽山融化啦！";g.tauntT=70;} renderSaltHud(); }
-function actSaltWater() { const g=gSalt; if(!g||g.ended)return; g.water=Math.min(100,g.water+28); SFX.swirl(); spawnFx(W/2,280,"#38bdf8",20); if(g.saltInPot<=saltMaxCap()){g.score+=Math.round(12*getScoreMult());g.taunt="💦 水變多又融掉一堆！";g.tauntT=70;} renderSaltHud(); }
+function actSaltHeat() { const g=gSalt; if(!g||g.ended||gamePaused)return; g.heat=Math.min(95,g.heat+28); SFX.fire(); spawnFx(W/2,520,"#f97316",20); if(g.saltInPot<=saltMaxCap()){g.score+=Math.round(12*getScoreMult());g.taunt="😱 熱水讓鹽山融化啦！";g.tauntT=70;} renderSaltHud(); }
+function actSaltWater() { const g=gSalt; if(!g||g.ended||gamePaused)return; g.water=Math.min(100,g.water+28); SFX.swirl(); spawnFx(W/2,280,"#38bdf8",20); if(g.saltInPot<=saltMaxCap()){g.score+=Math.round(12*getScoreMult());g.taunt="💦 水變多又融掉一堆！";g.tauntT=70;} renderSaltHud(); }
 function tickSalt() {
   const g = gSalt; if (!g || g.ended) return;
   if (g.swirl > 0) g.swirl--; if (g.tauntT > 0) g.tauntT--;
   g.frames--;
   // 🦊 小火狐技能：自動保溫，溫度下降慢 65%！
-  g.heat = Math.max(state.petEq==="fox"?48:20, g.heat - (state.petEq==="fox"?0.03:0.08));
-  g.water = Math.max(25, g.water - 0.06);
-  if (g.saltInPot > 0 && g.saltInPot <= saltMaxCap()) g.saltInPot = Math.max(0, g.saltInPot - (g.swirl > 0 ? 0.06 : 0.015));
+  g.heat = Math.max(state.petEq==="fox"?48:25, g.heat - (state.petEq==="fox"?0.02:0.045));
+  g.water = Math.max(28, g.water - 0.035);
+  if (g.saltInPot > 0 && g.saltInPot <= saltMaxCap()) g.saltInPot = Math.max(0, g.saltInPot - (g.swirl > 0 ? 0.075 : 0.02));
   g.dropCd--;
-  if (g.dropCd <= 0) { g.dropCd = Math.max(36, Math.round(68 - (3600 - g.frames)/110)); g.drops.push({ x: W/2 + (Math.random()-0.5)*220, y: 120, vy: 7 }); }
+  if (g.dropCd <= 0) { g.dropCd = Math.max(46, Math.round(78 - (3600 - g.frames)/140)); g.drops.push({ x: W/2 + (Math.random()-0.5)*220, y: 120, vy: 6.5 }); }
   for (let i = g.drops.length - 1; i >= 0; i--) {
     const d = g.drops[i]; d.y += d.vy;
     if (d.y > 350) {
-      g.drops.splice(i, 1); g.saltInPot += 1.4;
+      g.drops.splice(i, 1); g.saltInPot += 1.3;
       if (g.saltInPot <= saltMaxCap()) { g.dissolvedTotal++; g.score += 10; SFX.pop(2); }
-      else { SFX.bad(); if (g.saltInPot - saltMaxCap() >= 6) { endMiniGame("salt", g.score); return; } }
+      else { SFX.bad(); if (g.saltInPot - saltMaxCap() >= 9) { endMiniGame("salt", g.score); return; } }
     }
   }
   g.eventCd--;
   if (g.eventCd <= 0) {
-    g.eventCd = 230;
+    g.eventCd = 380;
     if (Math.random()<0.5) { g.heat=Math.max(20,g.heat-24); g.taunt="🥶 魔王吹冷風！快加熱！"; g.tauntT=100; }
     else { g.water=Math.max(25,g.water-22); g.taunt="💨 水蒸發了！快補水！"; g.tauntT=100; }
     SFX.whistle();
@@ -1111,7 +1135,7 @@ function drawSalt() {
     }
     ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.roundRect(W/2 - 122, 474, 244, 34, 17); ctx.fill(); ctx.stroke();
-    ctx.font="900 18px 'Microsoft JhengHei', sans-serif"; ctx.fillStyle="#dc2626"; ctx.textAlign="center"; ctx.fillText(`🧂 未溶解鹽山 ${pile.toFixed(1)} / 6！`, W/2, 497);
+    ctx.font="900 18px 'Microsoft JhengHei', sans-serif"; ctx.fillStyle="#dc2626"; ctx.textAlign="center"; ctx.fillText(`🧂 未溶解鹽山 ${pile.toFixed(1)} / 9！`, W/2, 497);
   } else {
     ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.roundRect(W/2 - 195, 424, 390, 40, 20); ctx.fill(); ctx.stroke();
@@ -1124,11 +1148,22 @@ function drawSalt() {
   }
   // 主角就在左邊陪你打魔王！
   drawCupHero(ctx, 165, 455 + Math.sin(animTick*0.1)*6, 0.95, "#38bdf8", pile > 2 ? "sick" : "happy", 0);
-  // 右側溫度計
-  ctx.fillStyle="#fff"; ctx.strokeStyle="#475569"; ctx.lineWidth=4; ctx.beginPath(); ctx.roundRect(860,220,32,230,16); ctx.fill(); ctx.stroke();
-  ctx.fillStyle=g.heat>=55?"#ef4444":"#38bdf8"; const th=(g.heat/100)*214;
-  ctx.beginPath(); ctx.roundRect(866,442-th,20,th,10); ctx.fill();
-  ctx.font="900 18px 'Microsoft JhengHei', sans-serif"; ctx.fillStyle="#0f172a"; ctx.textAlign="center"; ctx.fillText(`🔥${Math.round(g.heat)}°C`, 876, 206);
+  // 左側水位顏色條（綠＝夠水、橘＝偏低、紅＝快補水！不用死讀數字）
+  const wCol = g.water >= 62 ? "#22c55e" : g.water >= 42 ? "#f59e0b" : "#ef4444";
+  const wLbl = g.water >= 62 ? "💧 水量夠" : g.water >= 42 ? "💧 偏少" : "⚠️ 快補水!";
+  ctx.fillStyle="#fff"; ctx.strokeStyle="#111827"; ctx.lineWidth=4; ctx.beginPath(); ctx.roundRect(268,220,36,230,18); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=wCol; const wh=(g.water/100)*214;
+  ctx.beginPath(); ctx.roundRect(274,442-wh,24,wh,12); ctx.fill();
+  ctx.font="900 17px 'Microsoft JhengHei', sans-serif"; ctx.fillStyle=wCol==="#22c55e"?"#15803d":wCol==="#f59e0b"?"#b45309":"#dc2626"; ctx.textAlign="center";
+  ctx.fillText(wLbl, 286, 205);
+  // 右側溫度顏色條（紅＝夠熱、橘＝溫水、藍＝快加熱！）
+  const hCol = g.heat >= 60 ? "#ef4444" : g.heat >= 42 ? "#f59e0b" : "#38bdf8";
+  const hLbl = g.heat >= 60 ? "🔥 夠熱" : g.heat >= 42 ? "🔥 溫溫的" : "🥶 快加熱!";
+  ctx.fillStyle="#fff"; ctx.strokeStyle="#111827"; ctx.lineWidth=4; ctx.beginPath(); ctx.roundRect(860,220,36,230,18); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=hCol; const th=(g.heat/100)*214;
+  ctx.beginPath(); ctx.roundRect(866,442-th,24,th,12); ctx.fill();
+  ctx.font="900 17px 'Microsoft JhengHei', sans-serif"; ctx.fillStyle=hCol==="#ef4444"?"#dc2626":hCol==="#f59e0b"?"#b45309":"#0369a1"; ctx.textAlign="center";
+  ctx.fillText(hLbl, 878, 205);
 }
 
 // 遊戲 3：彩虹藥水快餐車（主角親自當老闆秀造型！）
@@ -1328,7 +1363,24 @@ function drawBubble() {
 /* =====================================================================
    【結算、雙倍寶箱、16 件造型寵物裝潢商店（含即時預覽！）與主大廳】
    ===================================================================== */
-function hideAllOv() { ["ovWelcome","ovLobby","ovPlay","ovPopup"].forEach(id => document.getElementById(id).classList.add("hidden")); }
+let gamePaused = false;
+function togglePause(force) {
+  if (state.mode === "welcome" || state.mode === "lobby") { gamePaused = false; return; }
+  gamePaused = (typeof force === "boolean") ? force : !gamePaused;
+  const ov = document.getElementById("ovPause");
+  const bp = document.getElementById("btnPause");
+  if (ov) ov.classList.toggle("hidden", !gamePaused);
+  if (bp) bp.textContent = gamePaused ? "▶ 繼續" : "⏸️ 暫停";
+}
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" || e.key === "p" || e.key === "P") {
+    if (state.mode !== "welcome" && state.mode !== "lobby") {
+      const pop = document.getElementById("ovPopup");
+      if (pop && pop.classList.contains("hidden")) togglePause();
+    }
+  }
+});
+function hideAllOv() { ["ovWelcome","ovLobby","ovPlay","ovPopup","ovPause"].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }); gamePaused = false; const bp = document.getElementById("btnPause"); if (bp) bp.textContent = "⏸️ 暫停"; }
 function showPlayHud(goal, timer, combo, dockHtml) {
   hideAllOv(); document.getElementById("ovPlay").classList.remove("hidden");
   document.getElementById("playGoal").textContent = goal;
@@ -1662,6 +1714,7 @@ function launchGame(kind) {
   else if (kind==="potion") startPotion(); else if (kind==="bubble") startBubble();
 }
 function handleCanvasClick(x, y) {
+  if (gamePaused) return;
   if (state.mode==="salt" && gSalt && !gSalt.ended && x>340 && x<820 && y>170 && y<520) actSaltStir();
   else if (state.mode==="bubble" && gBubble && !gBubble.ended) clickBubble(x, y);
 }
@@ -1699,10 +1752,10 @@ function loop() {
   animTick++;
   ctx.save();
   if (shakeFrames > 0) { shakeFrames--; ctx.translate((Math.random()-0.5)*14, (Math.random()-0.5)*10); }
-  if (state.mode==="catch") { tickCatch(); drawCatch(); }
-  else if (state.mode==="salt") { tickSalt(); drawSalt(); }
-  else if (state.mode==="potion") { tickPotion(); drawPotion(); }
-  else if (state.mode==="bubble") { tickBubble(); drawBubble(); }
+  if (state.mode==="catch") { if (!gamePaused) tickCatch(); drawCatch(); }
+  else if (state.mode==="salt") { if (!gamePaused) tickSalt(); drawSalt(); }
+  else if (state.mode==="potion") { if (!gamePaused) tickPotion(); drawPotion(); }
+  else if (state.mode==="bubble") { if (!gamePaused) tickBubble(); drawBubble(); }
   else drawBgLobby();
 
   if (document.getElementById("shopPreviewCanvas")) drawShopPreview();

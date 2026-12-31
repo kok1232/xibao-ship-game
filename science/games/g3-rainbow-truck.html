@@ -233,7 +233,17 @@
   th { background: #f1f5f9; font-weight: 900; }
 
   .app-shell { height: 100dvh !important; }
-  #hudSeat, #btnTeacher, #ovWelcome, #teacherModal { display: none !important; }
+  #hudSeat, #btnTeacher, #ovWelcome, #teacherModal, #hudBadges, #hudCoins, .badge-strip, .lobby-bottom, .hero-showcase button[onclick*="openShop"], .single-stage button[onclick*="openShop"], #ovPopup button[onclick*="openDoubleChest"] { display: none !important; }
+  .hero-showcase > div:last-child { display: none !important; }
+  #btnPause { background: linear-gradient(180deg,#fde047,#f59e0b) !important; color: #111827 !important; border: 3px solid #111827 !important; box-shadow: 0 3px 0 #111827 !important; font-weight: 900 !important; }
+  #ovPause { z-index: 45; }
+  .pause-card { background: #fff; border: 5px solid #111827; border-radius: 26px; padding: 26px 32px; max-width: 440px; width: 92%; text-align: center; box-shadow: 0 10px 0 #111827, 0 22px 48px rgba(0,0,0,0.45); }
+  .pause-card h2 { margin: 8px 0 6px; font-size: 30px; font-weight: 900; color: #0f172a; }
+  .pause-card p { margin: 0 0 18px; font-size: 16px; font-weight: 800; color: #475569; }
+  @keyframes flashRing { 0%,100% { box-shadow: inset 0 0 0 0 rgba(250,204,21,0); } 50% { box-shadow: inset 0 0 0 12px rgba(250,204,21,0.95); } }
+  .goal-flash { animation: flashRing 0.4s ease-in-out 4; }
+  .storm-dock { gap: 8px !important; flex-wrap: wrap !important; max-width: 1080px; justify-content: center; }
+  .storm-dock .pbtn.sm { font-size: 19px !important; padding: 11px 18px !important; border-radius: 16px !important; border-width: 3px !important; }
   .single-stage {
     border-radius: 24px; padding: 24px 26px; border: 4px solid rgba(255,255,255,0.85);
     display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px;
@@ -279,6 +289,7 @@
       <span class="hud-stat coin" id="hudCoins">🪙 0</span>
       <button type="button" class="hud-stat medal" id="hudBadges" onclick="openBadgesModal()" title="點我看成就與領獎金">🏅 0/5</button>
       <span class="hud-stat save-ok hidden" id="hudSave">💾</span>
+      <button type="button" class="icon-btn hidden" id="btnPause" onclick="togglePause()">⏸️ 暫停</button>
       <button type="button" class="icon-btn home hidden" id="btnHome" onclick="goLobby()">🏠 開始頁</button>
       <button type="button" class="icon-btn" id="btnSound">🔊</button>
       <button type="button" class="icon-btn" id="btnTeacher" title="教師與換人">👩‍🏫 換人</button>
@@ -325,6 +336,17 @@
 
       <!-- 4. 結算 / 雙倍金幣寶箱 / 16件造型裝潢商店 -->
       <div class="overlay dim hidden" id="ovPopup"></div>
+      <div class="overlay dim hidden" id="ovPause">
+        <div class="pause-card">
+          <div style="font-size:54px; line-height:1;">⏸️</div>
+          <h2>休息一下！</h2>
+          <p>有問題可以先舉手問老師，準備好再繼續玩！</p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="pbtn green" style="font-size:20px; padding:12px 28px;" onclick="togglePause(false)">▶ 繼續玩！</button>
+            <button type="button" class="pbtn orange" style="font-size:18px; padding:12px 22px;" onclick="togglePause(false); goLobby();">🏠 回開始頁</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -533,6 +555,8 @@ function updateHud() {
   document.getElementById("hudCoins").textContent = `🪙 ${state.coins}`;
   document.getElementById("hudBadges").textContent = `🏅 ${countBadges()}/5`;
   document.getElementById("btnHome").classList.toggle("hidden", state.mode === "welcome" || state.mode === "lobby");
+  const bp = document.getElementById("btnPause");
+  if (bp) bp.classList.toggle("hidden", state.mode === "welcome" || state.mode === "lobby");
 }
 
 /* =====================================================================
@@ -999,15 +1023,16 @@ function nextPotionGuest() { gPotion.guest = { ...GUESTS[Math.floor(Math.random(
 function renderPotionHud() {
   const g = gPotion; if (!g) return;
   showPlayHud(`🏆 ${g.score} 分`, `⏳ ${Math.ceil(g.frames/60)}s`, `🔥 ×${g.combo}`, `
-    ${REAGENTS.map(r => `<button type="button" class="bottle-btn ${g.sel&&g.sel.id===r.id?'sel':''}" onclick="actPotionPick('${r.id}')"><span style="font-size:25px;">${r.icon}</span><span>${r.name}</span></button>`).join("")}
-    <button type="button" class="pbtn sm green" ${g.sel?"":"disabled"} onclick="actPotionServe()">🛎️ 上菜！</button>
+    ${REAGENTS.map(r => `<button type="button" class="bottle-btn ${g.sel&&g.sel.id===r.id?'sel':''}" onclick="actPotionPick('${r.id}')"><span style="font-size:28px;">${r.icon}</span><span style="font-size:15px;">${r.name}</span></button>`).join("")}
+    <div style="background:#fef3c7; border:3px solid #f59e0b; color:#92400e; padding:6px 14px; border-radius:999px; font-weight:900; font-size:15px;">👆 點原料自動變色上菜！</div>
     <button type="button" class="pbtn xs purple" onclick="endMiniGame('potion', gPotion.score)">⏹️ 結算</button>
   `);
 }
 function actPotionPick(id) {
-  const g = gPotion; if (!g || g.ended) return;
-  g.sel = REAGENTS.find(x => x.id === id); g.dropT = 20; SFX.drop();
-  spawnFx(W/2, 410, g.sel.col, 16); spawnText(W/2, 350, `🟣 滴高麗菜汁 → 變${g.sel.cName}！`, g.sel.col, 26); renderPotionHud();
+  const g = gPotion; if (!g || g.ended || gamePaused || g.serving) return;
+  g.sel = REAGENTS.find(x => x.id === id); g.dropT = 20; g.serving = true; SFX.drop();
+  spawnFx(W/2, 410, g.sel.col, 16); spawnText(W/2, 350, `🟣 變${g.sel.cName}！自動上菜！`, g.sel.col, 26); renderPotionHud();
+  setTimeout(() => { if (gPotion && !gPotion.ended) { gPotion.serving = false; actPotionServe(); } }, 340);
 }
 function actPotionServe() {
   const g = gPotion; if (!g || !g.sel || g.ended) return;
@@ -1171,7 +1196,24 @@ function drawBubble() {
 /* =====================================================================
    【結算、雙倍寶箱、16 件造型寵物裝潢商店（含即時預覽！）與主大廳】
    ===================================================================== */
-function hideAllOv() { ["ovWelcome","ovLobby","ovPlay","ovPopup"].forEach(id => document.getElementById(id).classList.add("hidden")); }
+let gamePaused = false;
+function togglePause(force) {
+  if (state.mode === "welcome" || state.mode === "lobby") { gamePaused = false; return; }
+  gamePaused = (typeof force === "boolean") ? force : !gamePaused;
+  const ov = document.getElementById("ovPause");
+  const bp = document.getElementById("btnPause");
+  if (ov) ov.classList.toggle("hidden", !gamePaused);
+  if (bp) bp.textContent = gamePaused ? "▶ 繼續" : "⏸️ 暫停";
+}
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" || e.key === "p" || e.key === "P") {
+    if (state.mode !== "welcome" && state.mode !== "lobby") {
+      const pop = document.getElementById("ovPopup");
+      if (pop && pop.classList.contains("hidden")) togglePause();
+    }
+  }
+});
+function hideAllOv() { ["ovWelcome","ovLobby","ovPlay","ovPopup","ovPause"].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }); gamePaused = false; const bp = document.getElementById("btnPause"); if (bp) bp.textContent = "⏸️ 暫停"; }
 function showPlayHud(goal, timer, combo, dockHtml) {
   hideAllOv(); document.getElementById("ovPlay").classList.remove("hidden");
   document.getElementById("playGoal").textContent = goal;
@@ -1496,6 +1538,7 @@ function launchGame(kind) {
   else if (kind==="potion") startPotion(); else if (kind==="bubble") startBubble();
 }
 function handleCanvasClick(x, y) {
+  if (gamePaused) return;
   if (state.mode==="salt" && gSalt && !gSalt.ended && x>340 && x<820 && y>170 && y<520) actSaltStir();
   else if (state.mode==="bubble" && gBubble && !gBubble.ended) clickBubble(x, y);
 }
@@ -1533,10 +1576,10 @@ function loop() {
   animTick++;
   ctx.save();
   if (shakeFrames > 0) { shakeFrames--; ctx.translate((Math.random()-0.5)*14, (Math.random()-0.5)*10); }
-  if (state.mode==="catch") { tickCatch(); drawCatch(); }
-  else if (state.mode==="salt") { tickSalt(); drawSalt(); }
-  else if (state.mode==="potion") { tickPotion(); drawPotion(); }
-  else if (state.mode==="bubble") { tickBubble(); drawBubble(); }
+  if (state.mode==="catch") { if (!gamePaused) tickCatch(); drawCatch(); }
+  else if (state.mode==="salt") { if (!gamePaused) tickSalt(); drawSalt(); }
+  else if (state.mode==="potion") { if (!gamePaused) tickPotion(); drawPotion(); }
+  else if (state.mode==="bubble") { if (!gamePaused) tickBubble(); drawBubble(); }
   else drawBgLobby();
 
   if (document.getElementById("shopPreviewCanvas")) drawShopPreview();
