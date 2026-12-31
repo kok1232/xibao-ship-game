@@ -269,7 +269,18 @@
   .lvl-btn.acid {
     background: linear-gradient(180deg, #c084fc, #7c3aed) !important;
   }
-  .lvl-tag { color: #fef08a !important; text-shadow: 0 1.5px 0 #111827; }
+  .lvl-btn.locked {
+    background: linear-gradient(180deg, #64748b, #475569) !important;
+    opacity: 0.72 !important;
+    cursor: not-allowed !important;
+    filter: grayscale(0.45);
+  }
+  .lvl-btn.locked:hover { transform: none !important; }
+  .lvl-tag { color: #fef08a !important; text-shadow: 0 1.5px 0 #111827; font-size: 13px !important; }
+  .guide-item { font-size: 14px !important; line-height: 1.4 !important; align-items: center !important; }
+  .guide-ico { font-size: 24px !important; }
+  .sp-desc { font-size: 13px !important; font-weight: 800 !important; }
+  .pill-btn.pause-amber { background: linear-gradient(180deg,#fde047,#f59e0b) !important; color: #111827 !important; text-shadow: none !important; }
 
   @media (max-width: 920px) {
     .shell { grid-template-columns: 1fr; padding: 6px; }
@@ -310,11 +321,11 @@
     </div>
 
     <div class="card sky">
-      <div class="card-h"><span>🧪 溶解＆變色小秘訣</span></div>
+      <div class="card-h"><span>🧪 3 秒看懂玩法</span></div>
       <div class="guide-list">
-        <div class="guide-item"><span class="guide-ico">🧂🍬</span><div><strong>同色 3 顆＝溶解！</strong><br>鹽、糖、檸檬酸、小蘇打都能溶於水！</div></div>
-        <div class="guide-item"><span class="guide-ico">⚫🧻</span><div><strong>黑胡椒不能溶解！</strong><br>把上方鹽糖清掉，讓整串黑胡椒掉進底部<strong>濾紙過濾</strong>！</div></div>
-        <div class="guide-item"><span class="guide-ico">🟣❓</span><div><strong>紫色高麗菜汁球！</strong><br>射向透明未知球，立刻照出<strong>🔴酸 / 🟢鹼 / 🟣中</strong>！</div></div>
+        <div class="guide-item"><span class="guide-ico">🧂🍬</span><div><strong>同色 3 顆</strong> ➔ 溶解！</div></div>
+        <div class="guide-item"><span class="guide-ico">⚫🧻</span><div><strong>黑胡椒不溶</strong> ➔ 打上方讓它掉落！</div></div>
+        <div class="guide-item"><span class="guide-ico">🟣❓</span><div><strong>高麗菜汁球</strong> ➔ 照出透明色！</div></div>
       </div>
     </div>
   </aside>
@@ -327,8 +338,19 @@
     <div class="ov show" id="ovMenu">
       <div class="modal">
         <h2>🫧 魔法泡泡龍：溶解與變色</h2>
-        <p class="sub">把上方泡泡全部清空就過關！利用牆壁反彈、剪枝讓黑胡椒墜落過濾，還可用紫色高麗菜汁照出透明未知球！</p>
+        <p class="sub">清光上方泡泡就過關！一關一關挑戰解鎖新實驗！</p>
         <div class="lvl-grid" id="lvlGrid"></div>
+      </div>
+    </div>
+
+    <!-- 暫停視窗 -->
+    <div class="ov" id="ovPause">
+      <div class="modal" style="max-width:380px;">
+        <div style="font-size:52px;">⏸️</div>
+        <h2>休息一下！</h2>
+        <p class="sub">有問題可以舉手問老師，準備好再繼續喔！</p>
+        <button class="big-cta" id="btnResume">▶ 繼續玩！</button>
+        <button class="big-cta purple" id="btnPauseMap">🗺️ 回關卡地圖</button>
       </div>
     </div>
 
@@ -341,46 +363,47 @@
   <!-- ==================== 右欄：科學特殊球與操作 ==================== -->
   <aside class="side">
     <div class="card pink">
-      <div class="card-h"><span>✨ 魔法科學道具球</span><span>點擊裝填</span></div>
+      <div class="card-h"><span>✨ 魔法道具球</span><span>點擊使用</span></div>
       <div class="sp-list">
         <button class="sp-btn" id="btnSpHot">
           <span class="sp-ico">🔥</span>
           <div style="flex:1;">
             <div class="sp-name"><span>熱水加速球</span><span class="sp-cnt" id="cntHot">×2</span></div>
-            <div class="sp-desc">提高溫度！炸融周圍一大片結晶球！</div>
+            <div class="sp-desc">炸融周圍一大片！</div>
           </div>
         </button>
 
         <button class="sp-btn" id="btnSpCabbage">
           <span class="sp-ico">🟣</span>
           <div style="flex:1;">
-            <div class="sp-name"><span>高麗菜汁變色球</span><span class="sp-cnt" id="cntCabbage">×2</span></div>
-            <div class="sp-desc">把周圍 ❓透明球變出酸／鹼／中顏色！</div>
+            <div class="sp-name"><span>高麗菜汁球</span><span class="sp-cnt" id="cntCabbage">×2</span></div>
+            <div class="sp-desc">把 ❓ 變出顏色！</div>
           </div>
         </button>
 
         <button class="sp-btn" id="btnSpCo2">
           <span class="sp-ico">🌈</span>
           <div style="flex:1;">
-            <div class="sp-name"><span>二氧化碳彩虹球</span><span class="sp-cnt" id="cntCo2">×1</span></div>
-            <div class="sp-desc">萬能百搭！黏到任何顏色都能連消！</div>
+            <div class="sp-name"><span>CO₂ 彩虹球</span><span class="sp-cnt" id="cntCo2">×1</span></div>
+            <div class="sp-desc">萬能色！黏誰都消！</div>
           </div>
         </button>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-h"><span>🕹️ 快速操作</span></div>
+      <div class="card-h"><span>🕹️ 操作按鈕</span></div>
       <div class="ctl-grid" style="margin-bottom:8px;">
-        <button class="pill-btn amber" id="btnSwap">🔄 換下一顆</button>
-        <button class="pill-btn pink" id="btnMap">🗺️ 選關卡</button>
-        <button class="pill-btn" id="btnRetry">🔁 重玩本關</button>
-        <button class="pill-btn" id="btnSound">🔊 音效開</button>
+        <button class="pill-btn pause-amber" id="btnPause">⏸️ 暫停</button>
+        <button class="pill-btn amber" id="btnSwap">🔄 換球</button>
+        <button class="pill-btn pink" id="btnMap">🗺️ 選關</button>
+        <button class="pill-btn" id="btnRetry">🔁 重玩</button>
       </div>
-      <div style="font-size:12px;color:#e2e8f0;font-weight:800;line-height:1.65;">
-        • 🖱️ <strong>滑鼠瞄準・左鍵發射</strong>（可反彈！）<br>
-        • 🔄 <strong>右鍵 / 空白鍵</strong> 換下一顆球<br>
-        • 🔥 連消 6 次送 <strong>熱水球 +1</strong>！
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <button class="pill-btn" id="btnSound" style="flex:1;">🔊 音效開</button>
+      </div>
+      <div style="font-size:13.5px;color:#e2e8f0;font-weight:800;line-height:1.55;">
+        🖱️ <strong>左鍵發射</strong> ｜ 🔄 <strong>右鍵／空白鍵換球</strong>
       </div>
     </div>
   </aside>
@@ -419,7 +442,7 @@
   // 酸鹼關：R=酸性(紅) E=鹼性(綠) N=中性(紫) ?=透明未知(隨機變R/E/N)
   const LEVELS = [
     {
-      num: 1, name: '暖身溶解池', tag: '鹽・糖・酸・鹼基礎溶解', acidMode: false, shots: 28,
+      num: 1, name: '暖身溶解池', tag: '鹽・糖・酸・鹼基礎溶解', acidMode: false, shots: 36,
       hot: 1, cabbage: 0, co2: 1,
       hint: '射出同色泡泡 3 顆以上就能溶解！善用左右牆壁反彈喔！',
       rows: [
@@ -563,6 +586,7 @@
 
   const G = {
     mode: 'menu', // menu | play | end
+    paused: false,
     lvIdx: 0,
     grid: [], // grid[r][c] = { type, hiddenType?, jelly: 0 } | null
     shotsLeft: 30,
@@ -608,6 +632,7 @@
     G.lvIdx = idx;
     const lv = LEVELS[idx];
     G.mode = 'play';
+    G.paused = false;
     G.shotsLeft = lv.shots;
     G.score = 0;
     G.combo = 0;
@@ -638,6 +663,7 @@
     G.curBall = pickSmartBall();
     G.nextBall = pickSmartBall();
     document.getElementById('ovMenu').classList.remove('show');
+    document.getElementById('ovPause').classList.remove('show');
     document.getElementById('ovEnd').classList.remove('show');
     addFloater(W / 2, H * 0.42, `🧪 第 ${lv.num} 關：${lv.name}`, '#fde047', 24);
     syncHud();
@@ -690,7 +716,7 @@
 
   /* ==================== 發射、吸附、溶解消除與濾紙墜落！ ==================== */
   function fireBubble() {
-    if (G.mode !== 'play' || G.proj || G.shotsLeft <= 0) return;
+    if (G.mode !== 'play' || G.paused || G.proj || G.shotsLeft <= 0) return;
     SFX.init(); SFX.resume(); SFX.shoot();
 
     const sp = G.armedSpecial;
@@ -992,6 +1018,7 @@
 
   /* ==================== 更新與物理步進 ==================== */
   function update(dt) {
+    if (G.paused) return;
     G.time += dt;
     G.shake = Math.max(0, G.shake - dt * 28);
 
@@ -1276,22 +1303,34 @@
     }
   }
 
+  function togglePause(force) {
+    if (G.mode !== 'play') return;
+    G.paused = (typeof force === 'boolean') ? force : !G.paused;
+    document.getElementById('ovPause').classList.toggle('show', G.paused);
+    document.getElementById('btnPause').textContent = G.paused ? '▶ 繼續' : '⏸️ 暫停';
+  }
+
   function openMenu() {
     G.mode = 'menu';
+    G.paused = false;
+    document.getElementById('ovPause').classList.remove('show');
+    document.getElementById('btnPause').textContent = '⏸️ 暫停';
     const grid = document.getElementById('lvlGrid');
     grid.innerHTML = '';
     LEVELS.forEach((lv, i) => {
       const st = savedStars[i];
+      const unlocked = (i === 0) || (savedStars[i - 1] > 0);
       const b = document.createElement('button');
-      b.className = 'lvl-btn' + (lv.acidMode ? ' acid' : '');
+      b.className = 'lvl-btn' + (lv.acidMode ? ' acid' : '') + (unlocked ? '' : ' locked');
+      b.disabled = !unlocked;
       b.innerHTML = `
         <div>
-          <span class="lvl-num">${lv.acidMode ? '🟣' : '🧂'} 第 ${lv.num} 關・${lv.name}</span>
-          <span class="lvl-tag">${lv.tag}</span>
+          <span class="lvl-num">${unlocked ? (lv.acidMode ? '🟣' : '🧂') : '🔒'} 第 ${lv.num} 關・${lv.name}</span>
+          <span class="lvl-tag">${unlocked ? lv.tag : `先通過第 ${lv.num - 1} 關就會解鎖！`}</span>
         </div>
-        <span class="lvl-stars">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span>
+        <span class="lvl-stars">${unlocked ? '★'.repeat(st) + '☆'.repeat(3 - st) : '🔒'}</span>
       `;
-      b.onclick = () => loadLevel(i);
+      if (unlocked) b.onclick = () => loadLevel(i);
       grid.appendChild(b);
     });
     document.getElementById('ovEnd').classList.remove('show');
@@ -1336,12 +1375,17 @@
   cv.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('keydown', (e) => {
     if (G.mode !== 'play') return;
+    if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
+    if (G.paused) return;
     if (e.code === 'Space') { e.preventDefault(); swapBalls(); }
     else if (e.code === 'Digit1') armSpecial('hot');
     else if (e.code === 'Digit2') armSpecial('cabbage');
     else if (e.code === 'Digit3') armSpecial('co2');
   });
 
+  document.getElementById('btnPause').onclick = () => togglePause();
+  document.getElementById('btnResume').onclick = () => togglePause(false);
+  document.getElementById('btnPauseMap').onclick = () => { togglePause(false); openMenu(); };
   document.getElementById('btnSpHot').onclick = () => armSpecial('hot');
   document.getElementById('btnSpCabbage').onclick = () => armSpecial('cabbage');
   document.getElementById('btnSpCo2').onclick = () => armSpecial('co2');
