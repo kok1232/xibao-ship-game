@@ -868,19 +868,19 @@ function artHTML(id){
 
 /* ================= data ================= */
 var THEMES={
-  xibao:{name:"西寶校舍",cls:"t-xibao",art:"xibao",anim:"anim-sway",
+  xibao:{name:"西寶校舍",song:"西寶校歌",cls:"t-xibao",art:"xibao",anim:"anim-sway",
     bg:"linear-gradient(180deg,#aee3ff 0%,#dff5d2 58%,#8fca7d 100%)",solid:"#dff5d2",title:"#14532d",sub:"#14532d",
     msg:"#14532d",nameColor:"#14532d",deco:"xibao",lyric:"走進太魯閣裡，聽見立霧溪"},
-  lantern:{name:"紅燈籠",cls:"t-lantern",art:"lantern",anim:"anim-sway",
+  lantern:{name:"紅燈籠",song:"恭喜恭喜",cls:"t-lantern",art:"lantern",anim:"anim-sway",
     bg:"radial-gradient(circle at 50% 26%,#e53935,#8e1414 80%)",solid:"#8e1414",title:"#ffe9a8",sub:"#ffe3b3",
     msg:"#fff8e1",nameColor:"#fff8e1",deco:"lantern"},
-  plum:{name:"粉梅花",cls:"t-plum",art:"plum",anim:"anim-spin",
+  plum:{name:"粉梅花",song:"新年好",cls:"t-plum",art:"plum",anim:"anim-spin",
     bg:"linear-gradient(175deg,#ffe3ec,#ffb3c9 62%,#ff8fab)",solid:"#ffb3c9",title:"#7a0e42",sub:"#8e1450",
     msg:"#5c0a30",nameColor:"#6d0f3a",deco:"petal"},
-  firework:{name:"藍煙火",cls:"t-firework",art:"firework",anim:"anim-twinkle",
+  firework:{name:"藍煙火",song:"鳳陽歌",cls:"t-firework",art:"firework",anim:"anim-twinkle",
     bg:"linear-gradient(180deg,#0b1035,#1b2a6b 72%,#27408f)",solid:"#1b2a6b",title:"#ffe9a8",sub:"#d7e5ff",
     msg:"#fff8e1",nameColor:"#fff8e1",deco:"spark"},
-  ingot:{name:"金元寶",cls:"t-ingot",art:"ingot",anim:"anim-bounce",
+  ingot:{name:"金元寶",song:"財神到",cls:"t-ingot",art:"ingot",anim:"anim-bounce",
     bg:"linear-gradient(175deg,#0d5c46,#07332b 82%)",solid:"#07332b",title:"#ffe9a8",sub:"#d2f5e3",
     msg:"#fff8e1",nameColor:"#fff8e1",deco:"coin"}
 };
@@ -972,7 +972,7 @@ Object.keys(THEMES).forEach(function(key){
     ?'<img class="logo-badge" src="'+XIBAO_LOGO+'" alt="西寶國小校徽">'
     :'<span class="'+t.anim+'" style="display:block">'+ART[t.art]+'</span>';
   b.innerHTML='<span class="check">✓</span><span class="scene">'+deco+sceneArt+'</span>'+
-    '<span class="tname">'+t.name+'</span>';
+    '<span class="tname">'+t.name+'<small>♪ '+t.song+'</small></span>';
   b.addEventListener("click",function(){
     state.theme=key;
     $$(".theme").forEach(function(x){x.classList.toggle("sel",x.dataset.theme===key)});
@@ -1184,26 +1184,30 @@ FONTS.forEach(function(f){
 /* ================= music =================
    西寶主題：真校歌剪輯（11 秒，淡出收尾）以 base64 data URI 內嵌於下方，
    匯出單一 card.html 上傳 GitHub 也能播，不依賴外部資產檔。
-   播放與影片輸出都用它；其他主題維持 WebAudio 合成底樂。
-   校歌載入失敗時退回合成底樂，不會沒聲音。 */
+   播放與影片輸出都用它；校歌載入失敗時退回合成旋律，不會沒聲音。
+   其他四主題各一首過年歌曲旋律，程式合成樂器音色演奏完整段落
+   （約 10 秒、淡入淡出），不用錄音：紅燈籠=恭喜恭喜、粉梅花=新年好、
+   藍煙火=鳳陽歌風格喜慶旋律、金元寶=財神到風格旋律。 */
 var audioCtx=null,master=null,musicTimers=[];
-var NOTE={C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880,C6:1046.5,D6:1174.66,E6:1318.5,G4:392,A4:440,C4:261.63,E4:329.63,G3:196,C3:130.81};
-var TUNES={
-  xibao:{tempo:.38,wave:"sine",vol:.16,drum:false,bell:true,
-    notes:["E5","G5","A5","G5","E5","D5","E5",null,"G5","A5","C6","A5","G5","E5","D5",null,
-           "E5","G5","A5","C6","A5","G5","E5","D5","C5",null]},
-  lantern:{tempo:.34,wave:"triangle",vol:.16,drum:true,
-    notes:["C5","E5","G5","A5","G5","E5","D5","E5","C5","E5","G5","G5","A5","G5","E5","D5",
-           "C5","E5","G5","A5","C6","A5","G5","E5","D5","E5","C5",null,null,null]},
-  plum:{tempo:.62,wave:"sine",vol:.14,drum:false,
-    notes:["E5",null,"D5","C5","D5",null,"E5",null,"G5",null,"E5","D5","C5",null,null,null]},
-  firework:{tempo:.21,wave:"triangle",vol:.13,drum:true,
-    notes:["C5","E5","G5","C6","G5","E5","D5","G5","A5","G5","E5","D5","C5","E5","G5","A5",
-           "C6","A5","G5","E5","D5","E5","G5","E5","C5",null,null,null,null,null]},
-  ingot:{tempo:.4,wave:"sine",vol:.17,drum:false,bell:true,
-    notes:["G5","A5","C6","A5","G5","E5","G5",null,"A5","G5","E5","D5","E5","G5","C5",null,
-           "G5","A5","C6","D6","C6","A5","G5","E5","D5","E5","C5",null]}
+/* 旋律以 MIDI 音高:拍數 記錄（72=C5、0=休止），每首 32 拍 */
+var SONGS={
+  lantern:{beat:.30,lead:"suona",vol:.105,drum:2,shaker:false,gong:true,arp:false,
+    chords:[[48,0],[43,0],[48,0],[41,0],[48,0],[45,1],[43,0],[48,0]],
+    melody:"79:1 79:1 76:1 79:1 81:1 79:1 76:1 74:1 79:1 79:1 76:1 79:1 76:1 74:1 72:2 76:1 79:1 81:1 84:1 81:1 79:1 76:1 74:1 76:1 74:1 72:2 79:.5 79:.5 76:1 72:2"},
+  plum:{beat:.30,lead:"musicbox",vol:.17,drum:0,shaker:true,gong:false,arp:false,
+    chords:[[48,0],[41,0],[43,0],[48,0],[48,0],[41,0],[43,0],[48,0]],
+    melody:"72:1 76:1 79:1 79:1 81:1 79:1 76:1 72:1 74:1 76:1 77:1 74:1 76:3 0:1 72:1 76:1 79:1 79:1 81:1 79:1 76:1 72:1 74:1 76:1 74:1 71:1 72:4"},
+  firework:{beat:.30,lead:"reed",vol:.075,drum:2,shaker:true,gong:true,arp:true,
+    chords:[[48,0],[43,0],[48,0],[43,0],[41,0],[48,0],[43,0],[48,0]],
+    melody:"79:.5 81:.5 84:1.5 81:.5 79:.5 76:1 74:.5 76:.5 79:2 0:.5 79:.5 81:.5 84:1.5 81:.5 79:.5 76:1 74:.5 76:.5 74:1 72:1.5 84:1 81:.5 79:.5 81:1 79:.5 76:.5 79:1 76:.5 74:.5 76:1 0:1 79:.5 81:.5 84:1 81:.5 79:.5 76:1 74:1 76:1 72:2"},
+  ingot:{beat:.30,lead:"pluckbell",vol:.15,drum:1,shaker:false,gong:false,arp:true,coins:true,
+    chords:[[48,0],[41,0],[48,0],[43,0],[41,0],[48,0],[43,0],[48,0]],
+    melody:"84:1 81:.5 79:.5 76:1 79:1 81:1 79:1 76:1 0:1 74:1 76:1 79:1 76:1 74:.5 76:.5 72:1 0:2 79:1 81:1 84:1 86:1 84:.5 81:.5 79:1 81:1 79:1 76:1 74:1 76:.5 74:.5 72:2 79:.5 76:.5 72:2"},
+  xibao:{beat:.36,lead:"flute",vol:.15,drum:0,shaker:false,gong:false,arp:false,
+    chords:[[48,0],[41,0],[43,0],[48,0],[48,0],[43,0],[48,0]],
+    melody:"76:1 79:1 81:1 79:1 76:1 74:1 76:1 0:1 79:1 81:1 84:1 81:1 79:1 76:1 74:1 0:1 76:1 79:1 81:1 84:1 81:1 79:1 76:1 74:1 72:2"}
 };
+function midiFreq(m){return 440*Math.pow(2,(m-69)/12)}
 function ensureAudio(){
   if(!audioCtx){
     var AC=window.AudioContext||window.webkitAudioContext;
@@ -1328,36 +1332,93 @@ function loadSong(){
   return songPromise;
 }
 loadSong();
-function tone(freq,t,dur,wave,vol,bell){
-  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-  o.type=wave;o.frequency.value=freq;
+var bus=null; /* 合成音樂匯流排，淡入淡出都在這裡 */
+function dest(){return bus||master}
+function leadNote(freq,t,dur,style,vol){
+  var g=audioCtx.createGain();g.connect(dest());
+  var peak=vol,sus=vol*.62;
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(vol,t+.02);
-  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);
-  if(bell){
+  g.gain.linearRampToValueAtTime(peak,t+.03);
+  g.gain.exponentialRampToValueAtTime(Math.max(sus,.0002),t+Math.min(dur*.7,.45));
+  g.gain.setValueAtTime(Math.max(sus,.0002),t+Math.max(dur-.07,.05));
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur+.06);
+  var type="sine",cut=0,harm=0,harmVol=0,vib=0;
+  if(style==="suona"){type="sawtooth";cut=2300;harm=2;harmVol=.22;vib=5.2}
+  else if(style==="reed"){type="sawtooth";cut=3400;harm=2;harmVol=.3;vib=6}
+  else if(style==="musicbox"){type="sine";harm=3;harmVol=.38}
+  else if(style==="pluckbell"){type="triangle";harm=3;harmVol=.3}
+  else if(style==="flute"){type="sine";harm=2;harmVol=.14;vib=4.6}
+  var o=audioCtx.createOscillator();o.type=type;o.frequency.value=freq;
+  var head=o;
+  if(cut){var f=audioCtx.createBiquadFilter();f.type="lowpass";f.frequency.value=cut;
+    o.connect(f);head=f}
+  head.connect(g);o.start(t);o.stop(t+dur+.12);
+  if(vib&&dur>.35){ /* 長音加顫音，像吹管樂器 */
+    var lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();
+    lfo.frequency.value=vib;lg.gain.setValueAtTime(0,t);
+    lg.gain.linearRampToValueAtTime(freq*.006,t+.3);
+    lfo.connect(lg);lg.connect(o.frequency);lfo.start(t);lfo.stop(t+dur+.12);
+  }
+  if(harm){
     var o2=audioCtx.createOscillator(),g2=audioCtx.createGain();
-    o2.type="sine";o2.frequency.value=freq*3;
-    g2.gain.setValueAtTime(vol*.35,t);
-    g2.gain.exponentialRampToValueAtTime(.0001,t+dur*.5);
-    o2.connect(g2);g2.connect(master);o2.start(t);o2.stop(t+dur*.5+.05);
+    o2.type="sine";o2.frequency.value=freq*harm;
+    g2.gain.setValueAtTime(vol*harmVol,t);
+    g2.gain.exponentialRampToValueAtTime(.0001,t+dur*(style==="musicbox"||style==="pluckbell"?.9:.55));
+    o2.connect(g2);g2.connect(dest());o2.start(t);o2.stop(t+dur+.12);
   }
 }
-function drumHit(t,vol){
-  var len=audioCtx.sampleRate*.12;
+function pluck(freq,t,vol){
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type="triangle";o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+.34);
+  o.connect(g);g.connect(dest());o.start(t);o.stop(t+.4);
+}
+function bassNote(freq,t,dur,vol){
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type="sine";o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+.025);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(dest());o.start(t);o.stop(t+dur+.05);
+  var o2=audioCtx.createOscillator(),g2=audioCtx.createGain();
+  o2.type="triangle";o2.frequency.value=freq*2;
+  g2.gain.setValueAtTime(vol*.32,t);
+  g2.gain.exponentialRampToValueAtTime(.0001,t+dur*.6);
+  o2.connect(g2);g2.connect(dest());o2.start(t);o2.stop(t+dur+.05);
+}
+function noiseHit(t,dur,vol,filterType,filterFreq){
+  var len=Math.max(1,Math.floor(audioCtx.sampleRate*dur));
   var buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
   var d=buf.getChannelData(0);
   for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
   var src=audioCtx.createBufferSource();src.buffer=buf;
-  var f=audioCtx.createBiquadFilter();f.type="lowpass";f.frequency.value=900;
+  var f=audioCtx.createBiquadFilter();f.type=filterType;f.frequency.value=filterFreq;
   var g=audioCtx.createGain();g.gain.value=vol;
-  src.connect(f);f.connect(g);g.connect(master);src.start(t);
+  src.connect(f);f.connect(g);g.connect(dest());src.start(t);
+}
+function drumHit(t,vol){
+  noiseHit(t,.12,vol,"lowpass",900);
   var o=audioCtx.createOscillator(),og=audioCtx.createGain();
   o.type="sine";o.frequency.setValueAtTime(160,t);
   o.frequency.exponentialRampToValueAtTime(60,t+.14);
   og.gain.setValueAtTime(vol*1.4,t);
   og.gain.exponentialRampToValueAtTime(.0001,t+.16);
-  o.connect(og);og.connect(master);o.start(t);o.stop(t+.2);
+  o.connect(og);og.connect(dest());o.start(t);o.stop(t+.2);
+}
+function gongHit(t,vol){
+  [196,294,392,523].forEach(function(fr,i){
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type="sine";o.frequency.value=fr*(1+i*.004);
+    g.gain.setValueAtTime(vol/(i+1),t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+1.7);
+    o.connect(g);g.connect(dest());o.start(t);o.stop(t+1.8);
+  });
+}
+function coinSparkle(t){
+  [88,91,93,96].forEach(function(m,i){
+    leadNote(midiFreq(m),t+i*.09,.5,"musicbox",.055);
+  });
 }
 function playMusic(themeKey,extraDest){
   if(!ensureAudio())return;
@@ -1383,20 +1444,60 @@ function playMusic(themeKey,extraDest){
   playSynth(themeKey,audioCtx.currentTime+.06);
 }
 function playSynth(themeKey,t0){
-  var tune=TUNES[themeKey];
-  tune.notes.forEach(function(n,i){
-    var t=t0+i*tune.tempo;
-    if(n)tone(NOTE[n],t,tune.tempo*1.7,tune.wave,tune.vol,tune.bell);
-    if(tune.drum&&i%2===0)drumHit(t,.14);
-    if(tune.drum&&i%8===7)drumHit(t+tune.tempo/2,.09);
+  var song=SONGS[themeKey]||SONGS.lantern,beat=song.beat;
+  /* 淡入淡出：0.7 秒淡入，結尾約 1.25 秒淡出，配合 10.4 秒卡片 */
+  bus=audioCtx.createGain();
+  bus.gain.setValueAtTime(0,t0);
+  bus.gain.linearRampToValueAtTime(1,t0+.7);
+  bus.gain.setValueAtTime(1,t0+9.1);
+  bus.gain.linearRampToValueAtTime(0,t0+10.35);
+  bus.connect(master);
+  /* 主旋律 */
+  var pos=0,totalBeats=0;
+  song.melody.split(" ").forEach(function(tok){
+    var parts=tok.split(":"),m=+parts[0],beats=+parts[1];
+    if(m>0)leadNote(midiFreq(m),t0+pos*beat,beats*beat*1.02,song.lead,song.vol);
+    pos+=beats;totalBeats+=beats;
   });
-  /* ending chord */
-  var end=t0+tune.notes.length*tune.tempo+.1;
-  ["C5","E5","G5","C6"].forEach(function(n){tone(NOTE[n],end,1.6,"triangle",.12,tune.bell)});
-  drumHit(end,.16);
+  /* 伴奏：低音 + 和弦撥弦（每小節一個和弦） */
+  song.chords.forEach(function(ch,bar){
+    var root=ch[0],minor=ch[1],bt=t0+bar*4*beat;
+    if(bt>=t0+totalBeats*beat)return;
+    bassNote(midiFreq(root),bt,beat*1.9,.13);
+    bassNote(midiFreq(root+7),bt+2*beat,beat*1.9,.1);
+    var tones=[root+24,root+24+(minor?3:4),root+31];
+    if(song.arp){
+      for(var e=0;e<8;e++)
+        pluck(midiFreq(tones[e%3]+(e>4?12:0)),bt+e*beat/2,.032);
+    }else{
+      [1,3].forEach(function(b){
+        tones.forEach(function(m){pluck(midiFreq(m),bt+b*beat,.04)});
+      });
+    }
+    if(song.drum){
+      var dv=song.drum===2?.13:.085;
+      drumHit(bt,dv);drumHit(bt+2*beat,dv*.85);
+      if(bar%2===1)drumHit(bt+3.5*beat,dv*.6);
+    }
+    if(song.shaker){
+      for(var s2=0;s2<8;s2++)
+        noiseHit(bt+s2*beat/2,.05,s2%2?.016:.028,"highpass",6500);
+    }
+    if(song.coins&&(bar===1||bar===5))coinSparkle(bt+3*beat);
+  });
+  if(song.gong)gongHit(t0+.02,.05);
+  /* 結尾和弦收尾，餘音在淡出裡結束 */
+  var end=t0+totalBeats*beat+.05;
+  [72,76,79,84].forEach(function(m){
+    leadNote(midiFreq(m),end,1.1,song.lead==="musicbox"?"musicbox":"flute",.07);
+  });
+  if(song.drum)drumHit(end,.13);
+  if(song.gong)gongHit(end,.045);
+  if(song.coins)coinSparkle(end+.1);
 }
 function stopMusic(){
   if(songSrc){try{songSrc.stop()}catch(e){}songSrc=null}
+  if(bus){try{bus.disconnect()}catch(e){}bus=null}
   if(master){try{master.disconnect()}catch(e){}master=null}
 }
 
