@@ -304,12 +304,17 @@
   .palette{grid-template-columns:repeat(3,1fr)}
   @media (min-width:760px){ .palette{grid-template-columns:repeat(9,1fr)} }
 
-  .photo-upload{width:100%;min-height:96px;border:3px dashed var(--gold);border-radius:22px;
-    background:var(--panel);display:flex;align-items:center;justify-content:center;gap:16px;
-    font-size:23px;font-weight:900;padding:16px;text-align:left}
-  .photo-upload .up-icon{font-size:44px;line-height:1}
-  .photo-upload.sel{border-style:solid;border-color:var(--green);background:var(--chip)}
-  .photo-upload.pulse{animation:uploadPulse .5s ease-in-out 3}
+  /* the big preview itself is the photo picker: tap the circle */
+  .photo-pick{position:relative;width:min(280px,72vw);border:0;background:transparent;padding:0;
+    border-radius:28px;line-height:0;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+  .photo-pick:active{transform:scale(.98)}
+  .photo-pick.pulse{animation:uploadPulse .5s ease-in-out 3}
+  .photo-pick-badge{position:absolute;right:2px;bottom:2px;width:50px;height:50px;
+    border-radius:50%;background:var(--panel);border:3px solid var(--gold);
+    display:none;place-items:center;font-size:25px;line-height:1;z-index:2;
+    box-shadow:0 6px 16px rgba(120,60,10,.28)}
+  .photo-pick.has-photo .photo-pick-badge{display:grid}
   @keyframes uploadPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035);
     box-shadow:0 0 0 6px rgba(232,163,23,.45)}}
   .photo-status{text-align:center;font-size:17px;font-weight:800;line-height:1.55;margin:14px 4px 0}
@@ -440,6 +445,18 @@
     clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
   .frame.hexagon .frame-inner{transform:scale(.92);
     clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
+  /* lantern: wide oval body with small caps top and bottom, so most
+     of the photo stays visible (unlike the heart) */
+  .frame.lantern{padding:0;border-radius:0;
+    clip-path:polygon(39% 1%,61% 1%,61% 7%,68% 8.5%,80% 15%,88% 27%,93% 40%,
+      94% 50%,93% 60%,88% 73%,80% 85%,68% 91.5%,61% 93%,61% 99%,39% 99%,
+      39% 93%,32% 91.5%,20% 85%,12% 73%,7% 60%,6% 50%,7% 40%,12% 27%,
+      20% 15%,32% 8.5%,39% 7%)}
+  .frame.lantern .frame-inner{transform:scale(.92);
+    clip-path:polygon(39% 1%,61% 1%,61% 7%,68% 8.5%,80% 15%,88% 27%,93% 40%,
+      94% 50%,93% 60%,88% 73%,80% 85%,68% 91.5%,61% 93%,61% 99%,39% 99%,
+      39% 93%,32% 91.5%,20% 85%,12% 73%,7% 60%,6% 50%,7% 40%,12% 27%,
+      20% 15%,32% 8.5%,39% 7%)}
   .frame-btn{padding:10px 16px}
 
   /* ===== v5: opaque layers, high-contrast type, clean preview ===== */
@@ -651,19 +668,21 @@
   <!-- STEP 3 放照片 -->
   <section class="panel" data-panel="3">
     <h1>③ 放照片</h1>
-    <button type="button" class="photo-upload" id="photoUpload">
-      <span class="up-icon">📷</span>
-      <span id="uploadLabel">放照片</span>
-    </button>
     <input type="file" id="photoFile" accept="image/*" hidden>
     <p class="photo-status warn" id="photoStatus" aria-live="polite"></p>
-    <div class="photo-preview"><div class="frame circle" id="photoFrame"></div></div>
+    <div class="photo-preview">
+      <button type="button" class="photo-pick" id="photoPick" aria-label="放照片">
+        <span class="frame circle" id="photoFrame" style="display:grid"></span>
+        <span class="photo-pick-badge" aria-hidden="true">📷</span>
+      </button>
+    </div>
     <p class="style-label">形狀</p>
     <div class="frame-row" id="frameRow">
       <button type="button" class="frame-btn sel" data-frame="circle">⭕ 圓</button>
       <button type="button" class="frame-btn" data-frame="square">🟧 方</button>
       <button type="button" class="frame-btn" data-frame="heart">❤️ 愛心</button>
       <button type="button" class="frame-btn" data-frame="hexagon">⬢ 六角</button>
+      <button type="button" class="frame-btn" data-frame="lantern">🏮 燈籠</button>
     </div>
     <p class="style-label">邊框</p>
     <div class="swatch-row" id="swatchRow">
@@ -962,10 +981,11 @@ Object.keys(THEMES).forEach(function(key){
 });
 
 /* ================= step 2 photo (required) ================= */
-var photoUpload=$("#photoUpload");
-photoUpload.addEventListener("click",function(){$("#photoFile").click()});
+var photoPick=$("#photoPick");
+photoPick.addEventListener("click",function(){$("#photoFile").click()});
 $("#photoFile").addEventListener("change",function(e){
   var f=e.target.files&&e.target.files[0];
+  e.target.value="";
   if(!f)return;
   if(state.photoURL)URL.revokeObjectURL(state.photoURL);
   state.photoURL=URL.createObjectURL(f);syncPhoto();
@@ -1004,8 +1024,8 @@ function syncPhoto(){
     el.innerHTML=frameHTML();
   });
   var has=!!state.photoURL;
-  photoUpload.classList.toggle("sel",has);
-  $("#uploadLabel").textContent=has?"換照片":"放照片";
+  photoPick.classList.toggle("has-photo",has);
+  photoPick.setAttribute("aria-label",has?"換照片":"放照片");
   var st=$("#photoStatus");
   st.className="photo-status "+(has?"ok":"warn");
   st.textContent=has?"✓ 好了":"⚠️ 放照片";
@@ -1015,9 +1035,9 @@ function showPhotoWarn(){
   var st=$("#photoStatus");
   st.className="photo-status warn";
   st.textContent="⚠️ 放照片";
-  photoUpload.classList.remove("pulse");void photoUpload.offsetWidth;
-  photoUpload.classList.add("pulse");
-  photoUpload.scrollIntoView({behavior:"smooth",block:"center"});
+  photoPick.classList.remove("pulse");void photoPick.offsetWidth;
+  photoPick.classList.add("pulse");
+  photoPick.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function kidLabel(){
   return {name:$("#outName").value.trim(),grade:$("#outGrade").value,
@@ -1696,6 +1716,20 @@ function framePath(ctx,cx,cy,size,shape){
       var px=cx+pt[0]*h,py=cy+pt[1]*h;
       if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
     });
+    ctx.closePath();
+  }
+  else if(shape==="lantern"){
+    /* same silhouette as the CSS clip-path: oval body, caps top/bottom */
+    ctx.moveTo(cx-size*.11,cy-size*.49);
+    ctx.lineTo(cx+size*.11,cy-size*.49);
+    ctx.lineTo(cx+size*.11,cy-size*.43);
+    ctx.bezierCurveTo(cx+size*.34,cy-size*.40,cx+size*.44,cy-size*.22,cx+size*.44,cy);
+    ctx.bezierCurveTo(cx+size*.44,cy+size*.22,cx+size*.34,cy+size*.40,cx+size*.11,cy+size*.43);
+    ctx.lineTo(cx+size*.11,cy+size*.49);
+    ctx.lineTo(cx-size*.11,cy+size*.49);
+    ctx.lineTo(cx-size*.11,cy+size*.43);
+    ctx.bezierCurveTo(cx-size*.34,cy+size*.40,cx-size*.44,cy+size*.22,cx-size*.44,cy);
+    ctx.bezierCurveTo(cx-size*.44,cy-size*.22,cx-size*.34,cy-size*.40,cx-size*.11,cy-size*.43);
     ctx.closePath();
   }
   else if(shape==="heart"){
